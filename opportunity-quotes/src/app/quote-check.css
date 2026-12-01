@@ -1,0 +1,20 @@
+:host{display:block;min-width:0;color:var(--foreground);font:14px/1.65 var(--font-sans)}
+*{box-sizing:border-box}
+.quote-check{max-width:760px;margin-inline:auto;overflow-wrap:anywhere}
+.quote-check p{margin:0}
+.quote-check-context{font-weight:550}
+.quote-check-notice{padding-top:8px;color:var(--muted-foreground);font-size:13px}
+.quote-check-records{margin-top:20px}
+.quote-check-records>article{padding:16px 0;border-top:1px solid var(--border)}
+.quote-check-records header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.quote-check h3{font-size:14px;font-weight:600;margin:0}
+.quote-check-records header>span{font-size:13px;color:var(--muted-foreground);white-space:nowrap}
+.quote-check-records article>p{margin-top:6px;white-space:pre-wrap}
+.quote-check blockquote{margin:8px 0 0;padding-left:12px;border-left:2px solid var(--border);color:var(--muted-foreground);font-size:13px;white-space:pre-wrap}
+.quote-check-questions{padding:16px 0;border-top:1px solid var(--border)}
+.quote-check-questions ul{margin:8px 0 0;padding-left:20px}
+.quote-check-questions li+li{margin-top:6px}
+.quote-check-return{display:flex;justify-content:flex-end;margin-top:20px}
+.quote-check-return button{font:inherit;font-size:13px;line-height:20px;padding:4px 10px;min-height:28px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--background);color:var(--foreground);cursor:pointer}
+.quote-check-return button:hover{background:var(--accent)}
+.quote-check-return button:focus-visible{outline:2px solid var(--ring);outline-offset:3px}

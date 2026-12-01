@@ -1,0 +1,2530 @@
+{
+  "kpis": [
+    {
+      "label": "商机与订单转化",
+      "main": "57.1%",
+      "sub": "42项在手 · 无单超期 6",
+      "tone": "good",
+      "spark": "up",
+      "sparkColor": "#10b981"
+    },
+    {
+      "label": "已确认收入",
+      "main": "¥1.13",
+      "unit": "亿",
+      "sub": "合同 ¥1.85亿 (61%)",
+      "tone": "good",
+      "spark": "up",
+      "sparkColor": "#10b981"
+    },
+    {
+      "label": "项目成本与费用",
+      "main": "¥7,760",
+      "unit": "万",
+      "sub": "采购 6,940 · 差旅 820万",
+      "tone": "muted",
+      "spark": "wave",
+      "sparkColor": "#94a3b8"
+    },
+    {
+      "label": "实绩毛利率",
+      "main": "31.2%",
+      "sub": "较精算基准 -4.2 pts",
+      "tone": "bad",
+      "spark": "down",
+      "sparkColor": "#6366f1"
+    },
+    {
+      "label": "WIP 待开票压款",
+      "main": "¥2,150",
+      "unit": "万",
+      "sub": "净垫资 -1,645万 · 卡7项",
+      "tone": "accent",
+      "spark": "up",
+      "sparkColor": "#8b5cf6"
+    },
+    {
+      "label": "节点准点率",
+      "main": "78.6%",
+      "sub": "在租 14条 · 临期退租 2台",
+      "tone": "good",
+      "spark": "up",
+      "sparkColor": "#10b981"
+    }
+  ],
+  "revCategories": [
+    {
+      "key": "设备收入",
+      "target": 9500,
+      "actual": 7420,
+      "margin": 30.1,
+      "sub": "整线 / 新机 / 周边设备映射"
+    },
+    {
+      "key": "租赁收入",
+      "target": 2600,
+      "actual": 2180,
+      "margin": 34.8,
+      "sub": "整线租赁 / 贴片机续租映射"
+    },
+    {
+      "key": "加工收入",
+      "target": 1200,
+      "actual": 1060,
+      "margin": 37.2,
+      "sub": "IHE 驻厂包线代工映射"
+    },
+    {
+      "key": "MRO收入",
+      "target": 680,
+      "actual": 620,
+      "margin": 42.5,
+      "sub": "备件 / 维修服务 / 软件映射"
+    }
+  ],
+  "nativeStages": [
+    {
+      "id": "st1",
+      "name": "1. 商机阶段",
+      "count": 6,
+      "tag": "无订单 6项"
+    },
+    {
+      "id": "st2",
+      "name": "2. 设备交付 · 寻源",
+      "count": 9,
+      "tag": ""
+    },
+    {
+      "id": "st3",
+      "name": "2. 设备交付 · 到仓发货",
+      "count": 11,
+      "tag": "压款 1,280万"
+    },
+    {
+      "id": "st4",
+      "name": "2. 设备交付 · 安装验收",
+      "count": 8,
+      "tag": "压款 870万"
+    },
+    {
+      "id": "st5",
+      "name": "3. 回款&维保 / 持续量产",
+      "count": 6,
+      "tag": ""
+    },
+    {
+      "id": "st6",
+      "name": "4. 项目结项",
+      "count": 2,
+      "tag": "退租 2台"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "stageId": "st3",
+      "entity": "华东智联",
+      "revCat": "设备收入",
+      "mode": "整线销售",
+      "flow": "自厂配线",
+      "name": "海川新能源欧洲工厂SMT整线",
+      "code": "PMO-DEMO-2026-001",
+      "customer": "海川新能源科技",
+      "pm": "林远",
+      "period": "2026-03 ~ 2026-12",
+      "teamCount": 10,
+      "hoursUsed": 168,
+      "hoursBudget": 210,
+      "node": "2.6 设备整修",
+      "autoSrc": "待传整修表单",
+      "autoType": "miss",
+      "status": "blocked",
+      "slipDays": 5,
+      "planStart": 7,
+      "planEnd": 96,
+      "actStart": 7,
+      "actPos": 74,
+      "slipEnd": 79,
+      "diamonds": [
+        {
+          "pos": 20,
+          "st": "paid",
+          "tip": "预付款 833万"
+        },
+        {
+          "pos": 74,
+          "st": "blocked",
+          "tip": "2.7发货款 861万"
+        },
+        {
+          "pos": 95,
+          "st": "future",
+          "tip": "2.11验收款 889万"
+        }
+      ],
+      "contract": 2870.88,
+      "recRev": 1172.61,
+      "estCost": 1679.5,
+      "actCost": 1698.27,
+      "planM": 41.5,
+      "actM": 40.8,
+      "recv": 833.09,
+      "paidCash": 986.08,
+      "netCash": -152.99,
+      "wipBlocked": 861.26,
+      "flags": [
+        "wip"
+      ],
+      "months": [
+        "3月",
+        "4月",
+        "5月",
+        "6月",
+        "7月",
+        "8月",
+        "9月",
+        "10月",
+        "11月",
+        "12月"
+      ],
+      "todayPos": 86,
+      "ribbonEvents": [
+        {
+          "pos": 9,
+          "type": "paid",
+          "label": "预付 ¥833万"
+        },
+        {
+          "pos": 38,
+          "type": "change",
+          "label": "⚡追加单1"
+        },
+        {
+          "pos": 60,
+          "type": "change",
+          "label": "⚡追加单2"
+        },
+        {
+          "pos": 84,
+          "type": "blocked",
+          "label": "发货款 ¥861万(卡)"
+        },
+        {
+          "pos": 96,
+          "type": "future",
+          "label": "终验 ¥889万"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "w1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同签订",
+          "dept": "销售二部 · 林远",
+          "srcLabel": "ERP合同回写",
+          "srcCls": "erp",
+          "planText": "03-15",
+          "actText": "03-10",
+          "pRange": [
+            0,
+            8
+          ],
+          "aRange": [
+            0,
+            6
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "合同 ¥2,870.9万",
+          "docs": [
+            "自动抓取：《销售合同》LZX26060862 审批生效时间 03-10",
+            "追加单1 (+29.05万EUR) / 追加单2 (+76.84万)"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "林远 + 方案组",
+              "days": "18 人天",
+              "exp": "¥3.2万",
+              "note": "精算与合同评审"
+            }
+          ],
+          "cashNote": "03-25 首笔 30% 预付款 ¥833.09万 认领核销"
+        },
+        {
+          "id": "w2",
+          "group": "2.设备交付",
+          "code": "2.1 销售助理下单",
+          "dept": "销售助理 · 林敏",
+          "srcLabel": "ERP订单触发",
+          "srcCls": "erp",
+          "planText": "03-20",
+          "actText": "03-18",
+          "pRange": [
+            6,
+            12
+          ],
+          "aRange": [
+            6,
+            10
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "500条标的抛U8",
+          "docs": [
+            "自动抓取：销售订单 LZX26060862 审核日期 03-18 (抛转用友供应链)"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "林敏 (销售助理)",
+              "days": "4 人天",
+              "exp": "¥0",
+              "note": "订单标的映射与下达"
+            }
+          ],
+          "cashNote": "支付履约保证金 ¥10.0万"
+        },
+        {
+          "id": "w3",
+          "group": "2.设备交付",
+          "code": "2.2 PMC统筹",
+          "dept": "资产运营&PMC · 宋健",
+          "srcLabel": "ERP请购触发",
+          "srcCls": "erp",
+          "planText": "03-28",
+          "actText": "03-26",
+          "pRange": [
+            10,
+            16
+          ],
+          "aRange": [
+            10,
+            15
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "请购 430条",
+          "docs": [
+            "自动抓取：PMC请购分解单 PR260326 生效时间"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "宋健 (PMC)",
+              "days": "10 人天",
+              "exp": "¥0",
+              "note": "自厂配线BOM齐套排程"
+            }
+          ],
+          "cashNote": "交付流向：发回上海金山自厂配线整修后出口波兰"
+        },
+        {
+          "id": "w4",
+          "group": "2.设备交付",
+          "code": "2.3 供应链中心寻源",
+          "dept": "供应链 · 方琳",
+          "srcLabel": "比价/采购单回写",
+          "srcCls": "erp",
+          "planText": "04-20",
+          "actText": "04-16",
+          "pRange": [
+            15,
+            28
+          ],
+          "aRange": [
+            15,
+            25
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "采购 ¥1,604万 (-7.2%)",
+          "docs": [
+            "自动抓取：询报价/三方比价单及采购合同全部签署完成日 04-16"
+          ],
+          "procure": [
+            {
+              "item": "#全新原装 松下 NPM-W2 主机及贴装头",
+              "amt": "¥912.0万",
+              "st": "预付50% · 资源池比价"
+            },
+            {
+              "item": "#全新原装 成型机与剪脚机组件",
+              "amt": "¥389.5万",
+              "st": "现汇 · 资源池比价"
+            },
+            {
+              "item": "#全新仿制 飞达/台车及追加治具",
+              "amt": "¥302.8万",
+              "st": "月结60天"
+            }
+          ],
+          "labor": [
+            {
+              "who": "方琳 (专项采购)",
+              "days": "28 人天",
+              "exp": "¥1.5万",
+              "note": "比价节省 ¥53.5万"
+            }
+          ],
+          "cashNote": "累计已支付采购款 ¥986.08万"
+        },
+        {
+          "id": "w5",
+          "group": "2.设备交付",
+          "code": "2.5 采购到仓",
+          "dept": "金山仓库 · 高翔",
+          "srcLabel": "企企ERP入库(U8同步)",
+          "srcCls": "u8",
+          "planText": "11-05",
+          "actText": "11-06",
+          "pRange": [
+            25,
+            81
+          ],
+          "aRange": [
+            25,
+            82
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "U8齐套入库 (静置22d)",
+          "docs": [
+            "自动抓取：企企ERP采购入库单(U8同步) 430 条标的齐套回写日期 11-06 (含序列号)"
+          ],
+          "procure": [
+            {
+              "item": "波兰整线全部 430 条物料齐套在库",
+              "amt": "¥1,604.3万",
+              "st": "自厂仓静置 22 天待发"
+            }
+          ],
+          "labor": [
+            {
+              "who": "仓储组",
+              "days": "14 人天",
+              "exp": "¥0.8万",
+              "note": "U8货位与序列号核验"
+            }
+          ],
+          "cashNote": "在库沉淀资金高，单项目净现金 -¥152.99万"
+        },
+        {
+          "id": "w6",
+          "group": "2.设备交付",
+          "code": "2.6 设备整修",
+          "dept": "技术服务部 · 徐刚",
+          "srcLabel": "缺自定义表单",
+          "srcCls": "miss",
+          "planText": "11-20",
+          "actText": "未回写 (+5d)",
+          "pRange": [
+            78,
+            84
+          ],
+          "aRange": [
+            78,
+            84
+          ],
+          "overRange": [
+            84,
+            86
+          ],
+          "st": "blocked",
+          "pill": "工时52d · 缺整修报告",
+          "docs": [
+            "🔴 未抓取到单据：高速贴装头《整修报告》(自定义表单) 尚未提交，系统自动标红预警"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "徐刚 等3人 (技术服务部)",
+              "days": "52 人天",
+              "exp": "¥6.2万",
+              "note": "自厂配线已完成，差表单提交"
+            }
+          ],
+          "cashNote": "卡住下游 2.7 发货款确认与 2.8 U8销售出库"
+        },
+        {
+          "id": "w7",
+          "group": "2.设备交付",
+          "code": "2.7/2.8 发货款与发货",
+          "dept": "财务 / 关务物流 · 刘主管",
+          "srcLabel": "待ERP出库(U8同步)",
+          "srcCls": "miss",
+          "planText": "11-25",
+          "actText": "被阻塞",
+          "pRange": [
+            84,
+            88
+          ],
+          "aRange": null,
+          "overRange": [
+            84,
+            86
+          ],
+          "st": "blocked",
+          "pill": "压款 ¥861.3万 待开票",
+          "docs": [
+            "等待前置 2.6 闭环后下推《发货通知单》及企企ERP《销售出库单》(U8同步)"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "刘主管 (关务)",
+              "days": "6 人天",
+              "exp": "¥14.2万",
+              "note": "出口报关锁舱待命"
+            }
+          ],
+          "cashNote": "🔴 阻塞 30% 发货里程碑款 ¥861.26万 开票"
+        },
+        {
+          "id": "w8",
+          "group": "2.设备交付",
+          "code": "2.9~2.11 波兰安装终验",
+          "dept": "海外服务三组 · 梁波",
+          "srcLabel": "派工/验收单",
+          "srcCls": "form",
+          "planText": "12-28",
+          "actText": "待启动",
+          "pRange": [
+            88,
+            99
+          ],
+          "aRange": null,
+          "overRange": null,
+          "st": "todo",
+          "pill": "终验款 ¥889.4万",
+          "docs": [
+            "绑定单据：安装派工单 + 客户签章《设备验收报告》"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "梁波 等4人",
+              "days": "36 / 80 人天",
+              "exp": "¥31.6万",
+              "note": "签证及前期现场预布线"
+            }
+          ],
+          "cashNote": "验收单回写后自动触发 ¥889.44万 终验开票"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "设备收入 · 贴片与成型主机 (存货映射)",
+          "amt": 1980,
+          "note": "主合同",
+          "color": "#2563eb"
+        },
+        {
+          "name": "设备收入 · 回流焊/SPI/AOI周边",
+          "amt": 620,
+          "note": "主合同",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 追加备件治具包 (2笔)",
+          "amt": 185.88,
+          "note": "有偿追加单",
+          "color": "#6366f1"
+        },
+        {
+          "name": "MRO收入 · 海外安装调试服务",
+          "amt": 85,
+          "note": "技术服务映射",
+          "color": "#10b981"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "预付款 30%",
+          "amt": 833.09,
+          "st": "paid",
+          "sub": "03-25 已认领"
+        },
+        {
+          "title": "2.7 发货款 30%",
+          "amt": 861.26,
+          "st": "blocked",
+          "sub": "卡 2.6 整修单"
+        },
+        {
+          "title": "2.11 终验款 30%",
+          "amt": 889.44,
+          "st": "todo",
+          "sub": "12-28E"
+        },
+        {
+          "title": "质保款 10%",
+          "amt": 287.09,
+          "st": "todo",
+          "sub": "2027 Q4"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 2870.88,
+          "actual": 1172.61,
+          "note": "已确认40.8% · 待发货确认1,698万",
+          "isRev": true
+        },
+        {
+          "dim": "材料与设备采购预算",
+          "budget": 1570,
+          "actual": 1604.28,
+          "note": "含已签证追加配件采购"
+        },
+        {
+          "dim": "人工工时成本预算",
+          "budget": 42,
+          "actual": 36.5,
+          "note": "已发生 168 / 210 人天"
+        },
+        {
+          "dim": "差旅与报关物流费用",
+          "budget": 67.5,
+          "actual": 57.49,
+          "note": "费用受控，余额 +10.01万"
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "stageId": "st4",
+      "entity": "华东智联",
+      "revCat": "设备收入",
+      "mode": "整线销售",
+      "flow": "自厂配线",
+      "name": "华南车规电子SMT整线改造",
+      "code": "PMO-DEMO-2026-002",
+      "customer": "某华南汽车电子",
+      "pm": "周明",
+      "period": "2026-06 ~ 2026-11",
+      "teamCount": 8,
+      "hoursUsed": 246,
+      "hoursBudget": 130,
+      "node": "2.11 设备验收",
+      "autoSrc": "缺终验签收单",
+      "autoType": "miss",
+      "status": "blocked",
+      "slipDays": 32,
+      "planStart": 38,
+      "planEnd": 76,
+      "actStart": 38,
+      "actPos": 76,
+      "slipEnd": 91,
+      "diamonds": [
+        {
+          "pos": 42,
+          "st": "paid",
+          "tip": "预付款 192万"
+        },
+        {
+          "pos": 64,
+          "st": "blocked",
+          "tip": "特批未收 128万"
+        },
+        {
+          "pos": 89,
+          "st": "blocked",
+          "tip": "终验款 256万"
+        }
+      ],
+      "contract": 640,
+      "recRev": 640,
+      "estCost": 396.8,
+      "actCost": 471.04,
+      "planM": 38,
+      "actM": 26.4,
+      "recv": 192,
+      "paidCash": 465,
+      "netCash": -273,
+      "wipBlocked": 384,
+      "flags": [
+        "wip",
+        "margin"
+      ],
+      "months": [
+        "6月上",
+        "6月下",
+        "7月上",
+        "7月下",
+        "8月",
+        "9月上",
+        "9月下",
+        "10月",
+        "11月上",
+        "11月下"
+      ],
+      "todayPos": 92,
+      "ribbonEvents": [
+        {
+          "pos": 12,
+          "type": "paid",
+          "label": "预付 ¥192万"
+        },
+        {
+          "pos": 48,
+          "type": "blocked",
+          "label": "特批先发 ¥128万"
+        },
+        {
+          "pos": 64,
+          "type": "change",
+          "label": "⚡七合一无偿增配x2"
+        },
+        {
+          "pos": 90,
+          "type": "blocked",
+          "label": "终验款 ¥256万(卡)"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "c1",
+          "group": "1.商机阶段",
+          "code": "1.6/1.9 精算与签约",
+          "dept": "方案中心 / 周明",
+          "srcLabel": "ERP合同回写",
+          "srcCls": "erp",
+          "planText": "06-12",
+          "actText": "06-12",
+          "pRange": [
+            0,
+            12
+          ],
+          "aRange": [
+            0,
+            12
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "精算毛利 38.0%",
+          "docs": [
+            "自动抓取：《项目精算表》及主销售合同 ¥640.0万"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "方案组 + 周明",
+              "days": "16 人天",
+              "exp": "¥2.1万",
+              "note": "前期勘测双轨宽度漏项"
+            }
+          ],
+          "cashNote": "06-18 收到预付款 ¥192.0万"
+        },
+        {
+          "id": "c2",
+          "group": "2.设备交付",
+          "code": "2.3 供应链中心寻源",
+          "dept": "供应链 · 何宁",
+          "srcLabel": "比价单回写",
+          "srcCls": "erp",
+          "planText": "07-05",
+          "actText": "07-03",
+          "pRange": [
+            12,
+            32
+          ],
+          "aRange": [
+            12,
+            30
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "省17万 · 100%现款",
+          "docs": [
+            "自动抓取：比价单 REQ-DEMO-003 完成定标"
+          ],
+          "procure": [
+            {
+              "item": "#全新原装 REHM 真空回流焊 + 视觉包",
+              "amt": "¥333.0万",
+              "st": "比精算省17万 · 提货付清"
+            }
+          ],
+          "labor": [
+            {
+              "who": "何宁",
+              "days": "10 人天",
+              "exp": "¥0",
+              "note": "寻源议价"
+            }
+          ],
+          "cashNote": "一次性垫付采购款 ¥333.0万"
+        },
+        {
+          "id": "c3",
+          "group": "2.设备交付",
+          "code": "2.7/2.8 特批出库发货",
+          "dept": "大客户部 · 周明",
+          "srcLabel": "ERP出库(U8同步)+特批单",
+          "srcCls": "u8",
+          "planText": "08-18",
+          "actText": "08-18特批",
+          "pRange": [
+            44,
+            52
+          ],
+          "aRange": [
+            44,
+            52
+          ],
+          "overRange": null,
+          "st": "warn",
+          "pill": "未收发货款特批出库",
+          "docs": [
+            "⚠️ 抓取《特殊出货审批》SP-0818 + 用友U8销售出库单"
+          ],
+          "procure": [],
+          "labor": [],
+          "cashNote": "128万发货款未收即放行发货"
+        },
+        {
+          "id": "c4",
+          "group": "2.设备交付",
+          "code": "2.9 安装调试 (七合一x2)",
+          "dept": "服务二组 · 马超",
+          "srcLabel": "派工+七合一单",
+          "srcCls": "form",
+          "planText": "09-25",
+          "actText": "返工 (+32d)",
+          "pRange": [
+            52,
+            72
+          ],
+          "aRange": [
+            52,
+            72
+          ],
+          "overRange": [
+            72,
+            92
+          ],
+          "st": "blocked",
+          "pill": "增配+32.2万 · 工时168d",
+          "docs": [
+            "🔴 七合一变更x2：免费重制双轨接驳台(+18.6万) + 送车规治具6套(+13.6万)"
+          ],
+          "procure": [
+            {
+              "item": "非标双轨接驳台 + AOI治具",
+              "amt": "¥32.2万",
+              "st": "混挂原项目号 · 合同未加价"
+            }
+          ],
+          "labor": [
+            {
+              "who": "马超等3人 + 研发王刘杰",
+              "days": "212 人天",
+              "exp": "¥52.4万",
+              "note": "二次改线驻场65天严重超预算"
+            }
+          ],
+          "cashNote": "毛利率从 38.0% 跌至 26.4%"
+        },
+        {
+          "id": "c5",
+          "group": "2.设备交付",
+          "code": "2.11 设备验收",
+          "dept": "服务二组 / 周明",
+          "srcLabel": "缺终验报告",
+          "srcCls": "miss",
+          "planText": "10-20",
+          "actText": "未回写 (+32d)",
+          "pRange": [
+            75,
+            80
+          ],
+          "aRange": null,
+          "overRange": [
+            80,
+            92
+          ],
+          "st": "blocked",
+          "pill": "压款 ¥384万 待开票",
+          "docs": [
+            "🔴 待回传客户盖章《设备验收报告》触发终验结算"
+          ],
+          "procure": [],
+          "labor": [],
+          "cashNote": "发货递延128万 + 终验256万 = ¥384万 未收回"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "设备收入 · 贴片与回流焊主机",
+          "amt": 520,
+          "note": "主合同",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · MES对接与技术安装包",
+          "amt": 120,
+          "note": "软件与服务",
+          "color": "#6366f1"
+        },
+        {
+          "name": "七合一增配硬件 (双轨+治具)",
+          "amt": 0,
+          "note": "0元无偿赠送 (侵蚀毛利)",
+          "color": "#e11d48"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "预付款 30%",
+          "amt": 192,
+          "st": "paid",
+          "sub": "06-18 已收"
+        },
+        {
+          "title": "2.7 发货款 20%",
+          "amt": 128,
+          "st": "blocked",
+          "sub": "特批先发未收"
+        },
+        {
+          "title": "2.11 终验款 40%",
+          "amt": 256,
+          "st": "blocked",
+          "sub": "卡终验单签字"
+        },
+        {
+          "title": "质保款 10%",
+          "amt": 64,
+          "st": "todo",
+          "sub": "2027-10"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 640,
+          "actual": 640,
+          "note": "已出库确认 · 七合一未增收",
+          "isRev": true
+        },
+        {
+          "dim": "材料与设备采购预算",
+          "budget": 350,
+          "actual": 365.2,
+          "note": "超支 -15.20万 (含32.2万增配)"
+        },
+        {
+          "dim": "人工工时成本预算",
+          "budget": 19.5,
+          "actual": 46.8,
+          "note": "超支 -27.30万 (246/130人天)"
+        },
+        {
+          "dim": "现场差旅与报销费用",
+          "budget": 27.3,
+          "actual": 59.04,
+          "note": "超支 -31.74万 (驻场返工)"
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "stageId": "st2",
+      "entity": "华东智联",
+      "revCat": "租赁收入",
+      "mode": "整线租赁",
+      "flow": "驻厂运营",
+      "name": "华东车灯 IHE 整线租赁",
+      "code": "PMO-DEMO-2026-003",
+      "customer": "华东车灯制造",
+      "pm": "陈峰",
+      "period": "2026-11 ~ 2029-11 (36期)",
+      "teamCount": 6,
+      "hoursUsed": 26,
+      "hoursBudget": 320,
+      "node": "2.2 PMC统筹",
+      "autoSrc": "ERP租赁单触发",
+      "autoType": "erp",
+      "status": "warn",
+      "slipDays": 0,
+      "planStart": 78,
+      "planEnd": 99,
+      "actStart": 78,
+      "actPos": 86,
+      "slipEnd": 86,
+      "diamonds": [
+        {
+          "pos": 80,
+          "st": "paid",
+          "tip": "首期款 285万"
+        },
+        {
+          "pos": 98,
+          "st": "future",
+          "tip": "3.1 IHE启租"
+        }
+      ],
+      "contract": 1898.4,
+      "recRev": 284.76,
+      "estCost": 1215,
+      "actCost": 620,
+      "planM": 36,
+      "actM": 35.2,
+      "recv": 284.76,
+      "paidCash": 580,
+      "netCash": -295.24,
+      "wipBlocked": 0,
+      "flags": [
+        "lease"
+      ],
+      "months": [
+        "11月W2",
+        "11月W3",
+        "11月W4",
+        "12月W1",
+        "12月W2",
+        "12月W3",
+        "12月W4",
+        "1月上",
+        "1月下",
+        "36期运营"
+      ],
+      "todayPos": 32,
+      "ribbonEvents": [
+        {
+          "pos": 18,
+          "type": "paid",
+          "label": "首期+押金 ¥285万"
+        },
+        {
+          "pos": 42,
+          "type": "change",
+          "label": "💡退租机调拨替代点"
+        },
+        {
+          "pos": 86,
+          "type": "future",
+          "label": "3.2 按月对账收租"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "x1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同签订 & 2.1 下单",
+          "dept": "销售一部 · 陈峰",
+          "srcLabel": "ERP租赁单触发",
+          "srcCls": "erp",
+          "planText": "11-20",
+          "actText": "11-18",
+          "pRange": [
+            0,
+            18
+          ],
+          "aRange": [
+            0,
+            16
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "36期 ¥1,898.4万",
+          "docs": [
+            "自动抓取：租赁销售订单 LZX26111759 审批生效"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "陈峰 + 方案组",
+              "days": "14 人天",
+              "exp": "¥4.2万",
+              "note": "车灯产线租赁方案"
+            }
+          ],
+          "cashNote": "已收首期款及押金 ¥284.76万"
+        },
+        {
+          "id": "x2",
+          "group": "2.设备交付",
+          "code": "2.2 PMC统筹 & 2.3 寻源",
+          "dept": "PMC · 宋健 / 沈悦",
+          "srcLabel": "请购/库存匹配",
+          "srcCls": "u8",
+          "planText": "12-05",
+          "actText": "待锁库替代",
+          "pRange": [
+            18,
+            45
+          ],
+          "aRange": [
+            18,
+            32
+          ],
+          "overRange": null,
+          "st": "warn",
+          "pill": "调拨退租机可省 ¥365万",
+          "docs": [
+            "周边新机采购 REQ-DEMO-006 已定标(580万)",
+            "💡 贴片机请购 REQ-DEMO-002 (380万) 拟改用东莞退租 NPM-W2 x2 调拨"
+          ],
+          "procure": [
+            {
+              "item": "#全新原装 印刷/SPI/回流焊",
+              "amt": "¥580.0万",
+              "st": "在途"
+            },
+            {
+              "item": "#二手原装 松下 NPM-W2 x2",
+              "amt": "替代省365万",
+              "st": "锁库东莞18天后退场机"
+            }
+          ],
+          "labor": [
+            {
+              "who": "宋健 (PMC)",
+              "days": "12 人天",
+              "exp": "¥1.8万",
+              "note": "序列号资产调拨统筹"
+            }
+          ],
+          "cashNote": "内部调拨可将回收期由 16.5月 缩短至 11.8月"
+        },
+        {
+          "id": "x3",
+          "group": "3.持续量产",
+          "code": "3.1 IHE接管 & 3.2 月结",
+          "dept": "IHE产品中心",
+          "srcLabel": "按月续租结算单",
+          "srcCls": "erp",
+          "planText": "01-15起",
+          "actText": "待接管",
+          "pRange": [
+            65,
+            100
+          ],
+          "aRange": null,
+          "overRange": null,
+          "st": "todo",
+          "pill": "36期按月对账回款",
+          "docs": [
+            "绑定《项目交接单》及每月对账开票单自动跟踪进度"
+          ],
+          "procure": [],
+          "labor": [],
+          "cashNote": "持续36个月稳定租金现金流"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "租赁收入 · 整线设备36期租金",
+          "amt": 1360,
+          "note": "租赁映射",
+          "color": "#2563eb"
+        },
+        {
+          "name": "加工收入 · IHE 驻厂包线服务",
+          "amt": 420,
+          "note": "加工代工映射",
+          "color": "#10b981"
+        },
+        {
+          "name": "MRO收入 · EAP软件与维保包",
+          "amt": 118.4,
+          "note": "软件服务映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "首期+保证金",
+          "amt": 284.76,
+          "st": "paid",
+          "sub": "11-26 已收"
+        },
+        {
+          "title": "Q1 对账租金",
+          "amt": 158.2,
+          "st": "todo",
+          "sub": "2027-03"
+        },
+        {
+          "title": "后续租期 (32期)",
+          "amt": 1455.44,
+          "st": "todo",
+          "sub": "按月滚动"
+        },
+        {
+          "title": "4.1 设备退场",
+          "amt": 0,
+          "st": "todo",
+          "sub": "期末残值"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算 (36期)",
+          "budget": 1898.4,
+          "actual": 284.76,
+          "note": "按租期分月确认收入",
+          "isRev": true
+        },
+        {
+          "dim": "设备资产投资预算",
+          "budget": 960,
+          "actual": 580,
+          "note": "余额 380万 (调拨可省365万)"
+        },
+        {
+          "dim": "IHE驻厂人工预算",
+          "budget": 215,
+          "actual": 28,
+          "note": "余额 187.0万 (3年池)"
+        },
+        {
+          "dim": "维保耗材与差旅预算",
+          "budget": 40,
+          "actual": 12,
+          "note": "余额 28.0万"
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "stageId": "st3",
+      "entity": "华东智联",
+      "revCat": "设备收入",
+      "mode": "单机周边",
+      "flow": "直发客户",
+      "name": "东南亚工厂贴片机直发增配",
+      "code": "PMO-DEMO-2026-004",
+      "customer": "东南亚电子制造A厂",
+      "pm": "林远",
+      "period": "2026-08 ~ 2026-12",
+      "teamCount": 4,
+      "hoursUsed": 42,
+      "hoursBudget": 48,
+      "node": "2.7 发货款确认",
+      "autoSrc": "待水单/报关回写",
+      "autoType": "miss",
+      "status": "blocked",
+      "slipDays": 6,
+      "planStart": 58,
+      "planEnd": 92,
+      "actStart": 58,
+      "actPos": 82,
+      "slipEnd": 88,
+      "diamonds": [
+        {
+          "pos": 60,
+          "st": "paid",
+          "tip": "预付款 144万"
+        },
+        {
+          "pos": 85,
+          "st": "blocked",
+          "tip": "发货款 192万"
+        }
+      ],
+      "contract": 480,
+      "recRev": 144,
+      "estCost": 331.2,
+      "actCost": 336,
+      "planM": 31,
+      "actM": 30,
+      "recv": 144,
+      "paidCash": 342,
+      "netCash": -198,
+      "wipBlocked": 192,
+      "flags": [
+        "wip"
+      ],
+      "months": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ],
+      "todayPos": 84,
+      "ribbonEvents": [
+        {
+          "pos": 22,
+          "type": "paid",
+          "label": "已收 ¥144万"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "f1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同与订单",
+          "dept": "销售 · 林远",
+          "srcLabel": "ERP订单触发",
+          "srcCls": "erp",
+          "planText": "计划节点",
+          "actText": "已回写",
+          "pRange": [
+            0,
+            20
+          ],
+          "aRange": [
+            0,
+            18
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "合同 ¥480万",
+          "docs": [
+            "自动关联项目编码 PMO-DEMO-2026-004"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "林远",
+              "days": "13 人天",
+              "exp": "¥2.4万",
+              "note": "售前与签约"
+            }
+          ],
+          "cashNote": "已收 ¥144万"
+        },
+        {
+          "id": "f2",
+          "group": "2.设备交付",
+          "code": "2.3 寻源 & 供应商直发现场",
+          "dept": "供应链中心",
+          "srcLabel": "供应商直发单",
+          "srcCls": "u8",
+          "planText": "供应链段",
+          "actText": "已同步",
+          "pRange": [
+            20,
+            56
+          ],
+          "aRange": [
+            20,
+            54
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "跳过自厂仓·直发客户",
+          "docs": [
+            "流向：供应商直发客户现场，无需回智联仓整修"
+          ],
+          "procure": [
+            {
+              "item": "东南亚工厂贴片机直发增配 标的包",
+              "amt": "¥285.6万",
+              "st": "直发客户"
+            }
+          ],
+          "labor": [],
+          "cashNote": "累计实付 ¥342万"
+        },
+        {
+          "id": "f3",
+          "group": "2.设备交付",
+          "code": "2.7 发货款确认",
+          "dept": "技术服务 / 商务",
+          "srcLabel": "待水单/报关回写",
+          "srcCls": "miss",
+          "planText": "当前节点",
+          "actText": "+6d",
+          "pRange": [
+            56,
+            92
+          ],
+          "aRange": [
+            56,
+            84
+          ],
+          "overRange": [
+            74,
+            84
+          ],
+          "st": "blocked",
+          "pill": "工时 42d",
+          "docs": [
+            "当前绑定单据源：待水单/报关回写"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "交付服务团队",
+              "days": "29 人天",
+              "exp": "¥33.6万",
+              "note": "现场上门安装/维保"
+            }
+          ],
+          "cashNote": "WIP压款 ¥192万"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "设备收入 · 主合同标的映射",
+          "amt": 422.4,
+          "note": "单机周边",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 配套服务与配件",
+          "amt": 57.6,
+          "note": "存货分类映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "已收款项",
+          "amt": 144,
+          "st": "paid",
+          "sub": "已认领"
+        },
+        {
+          "title": "待收余款",
+          "amt": 336,
+          "st": "blocked",
+          "sub": "2.7 发货款确认"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 480,
+          "actual": 144,
+          "note": "已确认 30%",
+          "isRev": true
+        },
+        {
+          "dim": "设备与材料采购预算",
+          "budget": 284.8,
+          "actual": 285.6,
+          "note": "直发客户"
+        },
+        {
+          "dim": "人工与差旅费用预算",
+          "budget": 46.4,
+          "actual": 50.4,
+          "note": "工时 42/48d"
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "stageId": "st4",
+      "entity": "华东渠道公司",
+      "revCat": "设备收入",
+      "mode": "单机周边",
+      "flow": "直发客户",
+      "name": "消费电子 3D AOI 直发安装",
+      "code": "PMO-DEMO-2026-005",
+      "customer": "华东ODM",
+      "pm": "陈峰",
+      "period": "2026-08 ~ 2026-12",
+      "teamCount": 4,
+      "hoursUsed": 38,
+      "hoursBudget": 35,
+      "node": "2.9 安装调试",
+      "autoSrc": "派工单回写",
+      "autoType": "form",
+      "status": "ok",
+      "slipDays": 0,
+      "planStart": 62,
+      "planEnd": 94,
+      "actStart": 62,
+      "actPos": 86,
+      "slipEnd": 86,
+      "diamonds": [
+        {
+          "pos": 65,
+          "st": "paid",
+          "tip": "首款 105万"
+        },
+        {
+          "pos": 93,
+          "st": "future",
+          "tip": "终验款 105万"
+        }
+      ],
+      "contract": 210,
+      "recRev": 210,
+      "estCost": 143.8,
+      "actCost": 162.5,
+      "planM": 31.5,
+      "actM": 22.6,
+      "recv": 105,
+      "paidCash": 168,
+      "netCash": -63,
+      "wipBlocked": 0,
+      "flags": [
+        "margin"
+      ],
+      "months": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ],
+      "todayPos": 84,
+      "ribbonEvents": [
+        {
+          "pos": 22,
+          "type": "paid",
+          "label": "已收 ¥105万"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "f1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同与订单",
+          "dept": "销售 · 陈峰",
+          "srcLabel": "ERP订单触发",
+          "srcCls": "erp",
+          "planText": "计划节点",
+          "actText": "已回写",
+          "pRange": [
+            0,
+            20
+          ],
+          "aRange": [
+            0,
+            18
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "合同 ¥210万",
+          "docs": [
+            "自动关联项目编码 PMO-DEMO-2026-005"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "陈峰",
+              "days": "11 人天",
+              "exp": "¥2.4万",
+              "note": "售前与签约"
+            }
+          ],
+          "cashNote": "已收 ¥105万"
+        },
+        {
+          "id": "f2",
+          "group": "2.设备交付",
+          "code": "2.3 寻源 & 供应商直发现场",
+          "dept": "供应链中心",
+          "srcLabel": "供应商直发单",
+          "srcCls": "u8",
+          "planText": "供应链段",
+          "actText": "已同步",
+          "pRange": [
+            20,
+            56
+          ],
+          "aRange": [
+            20,
+            54
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "跳过自厂仓·直发客户",
+          "docs": [
+            "流向：供应商直发客户现场，无需回智联仓整修"
+          ],
+          "procure": [
+            {
+              "item": "消费电子 3D AOI 直发安装 标的包",
+              "amt": "¥138.1万",
+              "st": "直发客户"
+            }
+          ],
+          "labor": [],
+          "cashNote": "累计实付 ¥168万"
+        },
+        {
+          "id": "f3",
+          "group": "2.设备交付",
+          "code": "2.9 安装调试",
+          "dept": "技术服务 / 商务",
+          "srcLabel": "派工单回写",
+          "srcCls": "form",
+          "planText": "当前节点",
+          "actText": "正常回写",
+          "pRange": [
+            56,
+            92
+          ],
+          "aRange": [
+            56,
+            84
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "工时 38d",
+          "docs": [
+            "当前绑定单据源：派工单回写"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "交付服务团队",
+              "days": "27 人天",
+              "exp": "¥16.3万",
+              "note": "现场上门安装/维保"
+            }
+          ],
+          "cashNote": "收支进度正常"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "设备收入 · 主合同标的映射",
+          "amt": 184.8,
+          "note": "单机周边",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 配套服务与配件",
+          "amt": 25.2,
+          "note": "存货分类映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "已收款项",
+          "amt": 105,
+          "st": "paid",
+          "sub": "已认领"
+        },
+        {
+          "title": "待收余款",
+          "amt": 105,
+          "st": "todo",
+          "sub": "2.9 安装调试"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 210,
+          "actual": 210,
+          "note": "已确认 100%",
+          "isRev": true
+        },
+        {
+          "dim": "设备与材料采购预算",
+          "budget": 123.7,
+          "actual": 138.1,
+          "note": "直发客户"
+        },
+        {
+          "dim": "人工与差旅费用预算",
+          "budget": 20.1,
+          "actual": 24.4,
+          "note": "工时 38/35d"
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "stageId": "st1",
+      "entity": "华南智联",
+      "revCat": "租赁收入",
+      "mode": "整线租赁",
+      "flow": "自厂配线",
+      "name": "华南智造-整线设备租赁",
+      "code": "PMO-DEMO-2025-006",
+      "customer": "华南智造电子",
+      "pm": "赵凯",
+      "period": "2025-10 ~ 2026-01",
+      "teamCount": 2,
+      "hoursUsed": 19,
+      "hoursBudget": 10,
+      "node": "2.1 销售助理下单",
+      "autoSrc": "ERP订单=0张",
+      "autoType": "miss",
+      "status": "blocked",
+      "slipDays": 108,
+      "planStart": 5,
+      "planEnd": 35,
+      "actStart": 5,
+      "actPos": 16,
+      "slipEnd": 91,
+      "diamonds": [
+        {
+          "pos": 25,
+          "st": "blocked",
+          "tip": "0张订单"
+        }
+      ],
+      "contract": 185,
+      "recRev": 0,
+      "estCost": 122.1,
+      "actCost": 12.4,
+      "planM": 34,
+      "actM": 34,
+      "recv": 0,
+      "paidCash": 12.4,
+      "netCash": -12.4,
+      "wipBlocked": 0,
+      "flags": [
+        "zombie",
+        "lease"
+      ],
+      "months": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ],
+      "todayPos": 84,
+      "ribbonEvents": [
+        {
+          "pos": 22,
+          "type": "blocked",
+          "label": "0收款"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "f1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同与订单",
+          "dept": "销售 · 赵凯",
+          "srcLabel": "ERP订单=0",
+          "srcCls": "miss",
+          "planText": "计划节点",
+          "actText": "未下单(+108d)",
+          "pRange": [
+            0,
+            20
+          ],
+          "aRange": [
+            0,
+            10
+          ],
+          "overRange": [
+            10,
+            84
+          ],
+          "st": "blocked",
+          "pill": "合同 ¥185万",
+          "docs": [
+            "自动关联项目编码 PMO-DEMO-2025-006"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "赵凯",
+              "days": "6 人天",
+              "exp": "¥2.4万",
+              "note": "售前与签约"
+            }
+          ],
+          "cashNote": "已收 ¥0万"
+        },
+        {
+          "id": "f2",
+          "group": "2.设备交付",
+          "code": "2.3~2.5 寻源与自厂到仓",
+          "dept": "供应链中心",
+          "srcLabel": "U8入库同步",
+          "srcCls": "u8",
+          "planText": "供应链段",
+          "actText": "未启动",
+          "pRange": [
+            20,
+            56
+          ],
+          "aRange": null,
+          "overRange": null,
+          "st": "todo",
+          "pill": "成本 ¥12.4万",
+          "docs": [
+            "用友U8单据已同步至企企ERP自动取数"
+          ],
+          "procure": [
+            {
+              "item": "华南智造-整线设备租赁 标的包",
+              "amt": "¥10.5万",
+              "st": "自厂配线"
+            }
+          ],
+          "labor": [],
+          "cashNote": "累计实付 ¥12.4万"
+        },
+        {
+          "id": "f3",
+          "group": "2.设备交付",
+          "code": "2.1 销售助理下单",
+          "dept": "技术服务 / 商务",
+          "srcLabel": "ERP订单=0张",
+          "srcCls": "miss",
+          "planText": "当前节点",
+          "actText": "+108d",
+          "pRange": [
+            56,
+            92
+          ],
+          "aRange": null,
+          "overRange": [
+            74,
+            84
+          ],
+          "st": "blocked",
+          "pill": "工时 19d",
+          "docs": [
+            "当前绑定单据源：ERP订单=0张"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "交付服务团队",
+              "days": "13 人天",
+              "exp": "¥1.2万",
+              "note": "现场上门安装/维保"
+            }
+          ],
+          "cashNote": "收支进度正常"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "租赁收入 · 主合同标的映射",
+          "amt": 162.8,
+          "note": "整线租赁",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 配套服务与配件",
+          "amt": 22.2,
+          "note": "存货分类映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "已收款项",
+          "amt": 0,
+          "st": "blocked",
+          "sub": "未触发"
+        },
+        {
+          "title": "待收余款",
+          "amt": 185,
+          "st": "todo",
+          "sub": "2.1 销售助理下单"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 185,
+          "actual": 0,
+          "note": "已确认 0%",
+          "isRev": true
+        },
+        {
+          "dim": "设备与材料采购预算",
+          "budget": 105,
+          "actual": 10.5,
+          "note": "自厂配线"
+        },
+        {
+          "dim": "人工与差旅费用预算",
+          "budget": 17.1,
+          "actual": 1.9,
+          "note": "工时 19/10d"
+        }
+      ]
+    },
+    {
+      "id": "p7",
+      "stageId": "st6",
+      "entity": "华东智联",
+      "revCat": "租赁收入",
+      "mode": "整线租赁",
+      "flow": "自厂配线",
+      "name": "岭南微电子2条整线租赁",
+      "code": "PMO-DEMO-2024-007",
+      "customer": "岭南微电子",
+      "pm": "吴涛",
+      "period": "2024-12 ~ 2026-12",
+      "teamCount": 5,
+      "hoursUsed": 86,
+      "hoursBudget": 90,
+      "node": "4.1 设备退场",
+      "autoSrc": "企企ERP租约预警",
+      "autoType": "u8",
+      "status": "warn",
+      "slipDays": 0,
+      "planStart": 0,
+      "planEnd": 95,
+      "actStart": 0,
+      "actPos": 91,
+      "slipEnd": 91,
+      "diamonds": [
+        {
+          "pos": 50,
+          "st": "paid",
+          "tip": "已收 512万"
+        },
+        {
+          "pos": 95,
+          "st": "future",
+          "tip": "尾期 28万"
+        }
+      ],
+      "contract": 540,
+      "recRev": 512,
+      "estCost": 372.6,
+      "actCost": 368,
+      "planM": 31,
+      "actM": 31.9,
+      "recv": 512,
+      "paidCash": 360,
+      "netCash": 152,
+      "wipBlocked": 0,
+      "flags": [
+        "lease"
+      ],
+      "months": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ],
+      "todayPos": 84,
+      "ribbonEvents": [
+        {
+          "pos": 22,
+          "type": "paid",
+          "label": "已收 ¥512万"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "f1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同与订单",
+          "dept": "销售 · 吴涛",
+          "srcLabel": "ERP订单触发",
+          "srcCls": "erp",
+          "planText": "计划节点",
+          "actText": "已回写",
+          "pRange": [
+            0,
+            20
+          ],
+          "aRange": [
+            0,
+            18
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "合同 ¥540万",
+          "docs": [
+            "自动关联项目编码 PMO-DEMO-2024-007"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "吴涛",
+              "days": "26 人天",
+              "exp": "¥2.4万",
+              "note": "售前与签约"
+            }
+          ],
+          "cashNote": "已收 ¥512万"
+        },
+        {
+          "id": "f2",
+          "group": "2.设备交付",
+          "code": "2.3~2.5 寻源与自厂到仓",
+          "dept": "供应链中心",
+          "srcLabel": "U8入库同步",
+          "srcCls": "u8",
+          "planText": "供应链段",
+          "actText": "已同步",
+          "pRange": [
+            20,
+            56
+          ],
+          "aRange": [
+            20,
+            54
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "成本 ¥368万",
+          "docs": [
+            "用友U8单据已同步至企企ERP自动取数"
+          ],
+          "procure": [
+            {
+              "item": "岭南微电子2条整线租赁 标的包",
+              "amt": "¥312.8万",
+              "st": "自厂配线"
+            }
+          ],
+          "labor": [],
+          "cashNote": "累计实付 ¥360万"
+        },
+        {
+          "id": "f3",
+          "group": "3/4.维保结项",
+          "code": "4.1 设备退场",
+          "dept": "技术服务 / 商务",
+          "srcLabel": "企企ERP租约预警",
+          "srcCls": "u8",
+          "planText": "当前节点",
+          "actText": "正常回写",
+          "pRange": [
+            56,
+            92
+          ],
+          "aRange": [
+            56,
+            84
+          ],
+          "overRange": null,
+          "st": "warn",
+          "pill": "工时 86d",
+          "docs": [
+            "当前绑定单据源：企企ERP租约预警"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "交付服务团队",
+              "days": "60 人天",
+              "exp": "¥36.8万",
+              "note": "现场上门安装/维保"
+            }
+          ],
+          "cashNote": "收支进度正常"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "租赁收入 · 主合同标的映射",
+          "amt": 475.2,
+          "note": "整线租赁",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 配套服务与配件",
+          "amt": 64.8,
+          "note": "存货分类映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "已收款项",
+          "amt": 512,
+          "st": "paid",
+          "sub": "已认领"
+        },
+        {
+          "title": "待收余款",
+          "amt": 28,
+          "st": "todo",
+          "sub": "4.1 设备退场"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 540,
+          "actual": 512,
+          "note": "已确认 95%",
+          "isRev": true
+        },
+        {
+          "dim": "设备与材料采购预算",
+          "budget": 320.4,
+          "actual": 312.8,
+          "note": "自厂配线"
+        },
+        {
+          "dim": "人工与差旅费用预算",
+          "budget": 52.2,
+          "actual": 55.2,
+          "note": "工时 86/90d"
+        }
+      ]
+    },
+    {
+      "id": "p8",
+      "stageId": "st5",
+      "entity": "华东代工中心",
+      "revCat": "加工收入",
+      "mode": "IHE项目",
+      "flow": "驻厂运营",
+      "name": "申城工控控制器 IHE 代工",
+      "code": "PMO-DEMO-2025-008",
+      "customer": "申城工控科技",
+      "pm": "许静",
+      "period": "2025-03 ~ 2026-12",
+      "teamCount": 7,
+      "hoursUsed": 310,
+      "hoursBudget": 320,
+      "node": "3.2 按月对账回款",
+      "autoSrc": "ERP结算单回写",
+      "autoType": "erp",
+      "status": "ok",
+      "slipDays": 0,
+      "planStart": 12,
+      "planEnd": 100,
+      "actStart": 12,
+      "actPos": 91,
+      "slipEnd": 91,
+      "diamonds": [
+        {
+          "pos": 45,
+          "st": "paid",
+          "tip": "H1结清"
+        },
+        {
+          "pos": 89,
+          "st": "paid",
+          "tip": "11月已开单"
+        }
+      ],
+      "contract": 125.92,
+      "recRev": 125.92,
+      "estCost": 80,
+      "actCost": 78.5,
+      "planM": 36.5,
+      "actM": 37.6,
+      "recv": 98.4,
+      "paidCash": 72,
+      "netCash": 26.4,
+      "wipBlocked": 0,
+      "flags": [
+        "lease"
+      ],
+      "months": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ],
+      "todayPos": 84,
+      "ribbonEvents": [
+        {
+          "pos": 22,
+          "type": "paid",
+          "label": "已收 ¥98.4万"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "f1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同与订单",
+          "dept": "销售 · 许静",
+          "srcLabel": "ERP订单触发",
+          "srcCls": "erp",
+          "planText": "计划节点",
+          "actText": "已回写",
+          "pRange": [
+            0,
+            20
+          ],
+          "aRange": [
+            0,
+            18
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "合同 ¥125.92万",
+          "docs": [
+            "自动关联项目编码 PMO-DEMO-2025-008"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "许静",
+              "days": "93 人天",
+              "exp": "¥2.4万",
+              "note": "售前与签约"
+            }
+          ],
+          "cashNote": "已收 ¥98.4万"
+        },
+        {
+          "id": "f2",
+          "group": "2.设备交付",
+          "code": "2.3~2.5 寻源与自厂到仓",
+          "dept": "供应链中心",
+          "srcLabel": "U8入库同步",
+          "srcCls": "u8",
+          "planText": "供应链段",
+          "actText": "已同步",
+          "pRange": [
+            20,
+            56
+          ],
+          "aRange": [
+            20,
+            54
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "成本 ¥78.5万",
+          "docs": [
+            "用友U8单据已同步至企企ERP自动取数"
+          ],
+          "procure": [
+            {
+              "item": "申城工控控制器 IHE 代工 标的包",
+              "amt": "¥66.7万",
+              "st": "驻厂运营"
+            }
+          ],
+          "labor": [],
+          "cashNote": "累计实付 ¥72万"
+        },
+        {
+          "id": "f3",
+          "group": "3/4.维保结项",
+          "code": "3.2 按月对账回款",
+          "dept": "技术服务 / 商务",
+          "srcLabel": "ERP结算单回写",
+          "srcCls": "erp",
+          "planText": "当前节点",
+          "actText": "正常回写",
+          "pRange": [
+            56,
+            92
+          ],
+          "aRange": [
+            56,
+            84
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "工时 310d",
+          "docs": [
+            "当前绑定单据源：ERP结算单回写"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "交付服务团队",
+              "days": "217 人天",
+              "exp": "¥7.9万",
+              "note": "现场上门安装/维保"
+            }
+          ],
+          "cashNote": "收支进度正常"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "加工收入 · 主合同标的映射",
+          "amt": 110.81,
+          "note": "IHE项目",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 配套服务与配件",
+          "amt": 15.11,
+          "note": "存货分类映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "已收款项",
+          "amt": 98.4,
+          "st": "paid",
+          "sub": "已认领"
+        },
+        {
+          "title": "待收余款",
+          "amt": 27.52,
+          "st": "todo",
+          "sub": "3.2 按月对账回款"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 125.92,
+          "actual": 125.92,
+          "note": "已确认 100%",
+          "isRev": true
+        },
+        {
+          "dim": "设备与材料采购预算",
+          "budget": 68.8,
+          "actual": 66.7,
+          "note": "驻厂运营"
+        },
+        {
+          "dim": "人工与差旅费用预算",
+          "budget": 11.2,
+          "actual": 11.8,
+          "note": "工时 310/320d"
+        }
+      ]
+    },
+    {
+      "id": "p9",
+      "stageId": "st5",
+      "entity": "华东智联",
+      "revCat": "MRO收入",
+      "mode": "单机周边",
+      "flow": "直发客户",
+      "name": "连接器科技2026年度备件与MRO维保包",
+      "code": "PMO-DEMO-2026-009",
+      "customer": "华东连接器科技",
+      "pm": "苏敏",
+      "period": "2026-01 ~ 2026-12",
+      "teamCount": 3,
+      "hoursUsed": 45,
+      "hoursBudget": 50,
+      "node": "3.3 日常维保",
+      "autoSrc": "企企ERP出库(U8同步)",
+      "autoType": "u8",
+      "status": "ok",
+      "slipDays": 0,
+      "planStart": 2,
+      "planEnd": 98,
+      "actStart": 2,
+      "actPos": 91,
+      "slipEnd": 91,
+      "diamonds": [
+        {
+          "pos": 40,
+          "st": "paid",
+          "tip": "Q1-Q2已结"
+        },
+        {
+          "pos": 88,
+          "st": "paid",
+          "tip": "Q3已回款"
+        }
+      ],
+      "contract": 96.5,
+      "recRev": 88.2,
+      "estCost": 54,
+      "actCost": 50.8,
+      "planM": 44,
+      "actM": 42.4,
+      "recv": 82,
+      "paidCash": 49,
+      "netCash": 33,
+      "wipBlocked": 0,
+      "flags": [],
+      "months": [
+        "M1",
+        "M2",
+        "M3",
+        "M4",
+        "M5",
+        "M6",
+        "M7",
+        "M8",
+        "M9",
+        "M10"
+      ],
+      "todayPos": 84,
+      "ribbonEvents": [
+        {
+          "pos": 22,
+          "type": "paid",
+          "label": "已收 ¥82万"
+        }
+      ],
+      "schedule": [
+        {
+          "id": "f1",
+          "group": "1.商机阶段",
+          "code": "1.9 合同与订单",
+          "dept": "销售 · 苏敏",
+          "srcLabel": "ERP订单触发",
+          "srcCls": "erp",
+          "planText": "计划节点",
+          "actText": "已回写",
+          "pRange": [
+            0,
+            20
+          ],
+          "aRange": [
+            0,
+            18
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "合同 ¥96.5万",
+          "docs": [
+            "自动关联项目编码 PMO-DEMO-2026-009"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "苏敏",
+              "days": "14 人天",
+              "exp": "¥2.4万",
+              "note": "售前与签约"
+            }
+          ],
+          "cashNote": "已收 ¥82万"
+        },
+        {
+          "id": "f2",
+          "group": "2.设备交付",
+          "code": "2.3 寻源 & 供应商直发现场",
+          "dept": "供应链中心",
+          "srcLabel": "供应商直发单",
+          "srcCls": "u8",
+          "planText": "供应链段",
+          "actText": "已同步",
+          "pRange": [
+            20,
+            56
+          ],
+          "aRange": [
+            20,
+            54
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "跳过自厂仓·直发客户",
+          "docs": [
+            "流向：供应商直发客户现场，无需回智联仓整修"
+          ],
+          "procure": [
+            {
+              "item": "连接器科技2026年度备件与MRO维保包 标的包",
+              "amt": "¥43.2万",
+              "st": "直发客户"
+            }
+          ],
+          "labor": [],
+          "cashNote": "累计实付 ¥49万"
+        },
+        {
+          "id": "f3",
+          "group": "3/4.维保结项",
+          "code": "3.3 日常维保",
+          "dept": "技术服务 / 商务",
+          "srcLabel": "企企ERP出库(U8同步)",
+          "srcCls": "u8",
+          "planText": "当前节点",
+          "actText": "正常回写",
+          "pRange": [
+            56,
+            92
+          ],
+          "aRange": [
+            56,
+            84
+          ],
+          "overRange": null,
+          "st": "done",
+          "pill": "工时 45d",
+          "docs": [
+            "当前绑定单据源：企企ERP出库(U8同步)"
+          ],
+          "procure": [],
+          "labor": [
+            {
+              "who": "交付服务团队",
+              "days": "31 人天",
+              "exp": "¥5.1万",
+              "note": "现场上门安装/维保"
+            }
+          ],
+          "cashNote": "收支进度正常"
+        }
+      ],
+      "revMix": [
+        {
+          "name": "MRO收入 · 主合同标的映射",
+          "amt": 84.92,
+          "note": "单机周边",
+          "color": "#2563eb"
+        },
+        {
+          "name": "MRO收入 · 配套服务与配件",
+          "amt": 11.58,
+          "note": "存货分类映射",
+          "color": "#6366f1"
+        }
+      ],
+      "milestones": [
+        {
+          "title": "已收款项",
+          "amt": 82,
+          "st": "paid",
+          "sub": "已认领"
+        },
+        {
+          "title": "待收余款",
+          "amt": 14.5,
+          "st": "todo",
+          "sub": "3.3 日常维保"
+        }
+      ],
+      "budgetRows": [
+        {
+          "dim": "项目收入预算",
+          "budget": 96.5,
+          "actual": 88.2,
+          "note": "已确认 91%",
+          "isRev": true
+        },
+        {
+          "dim": "设备与材料采购预算",
+          "budget": 46.4,
+          "actual": 43.2,
+          "note": "直发客户"
+        },
+        {
+          "dim": "人工与差旅费用预算",
+          "budget": 7.6,
+          "actual": 7.6,
+          "note": "工时 45/50d"
+        }
+      ]
+    }
+  ]
+}

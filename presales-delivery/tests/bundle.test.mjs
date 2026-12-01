@@ -1,0 +1,207 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildFixture } from './helpers/bundle.mjs';
+import { httpPlatform } from './helpers/http-platform.mjs';
+import { guestRuntime } from './helpers/guest.mjs';
+import {deliver,finishDelivery} from './helpers/preflight.mjs';
+const mock=httpPlatform(),original=globalThis.fetch;mock.globals();globalThis.fetch=mock.fetch;
+const fixture=await buildFixture();after(async()=>{globalThis.fetch=original;await fixture.dispose();});
+const tool=(key,input)=>fixture.modules.server.dispatchServerInvocation({kind:'agent_tool',entryKey:`agent-tool/presales-delivery-assistant/${key}`,input});
+const invoke=request=>fixture.modules.server.dispatchServerInvocation({kind:'server_function',entryKey:'server/functions/delivery',args:[request]});
+test('真实 Toolchain Manifest + Server Bundle：授权保存、读回、Agent 候选到采用',async()=>{
+  assert.equal(typeof fixture.modules.client.createClientApp,'function');
+  assert.deepEqual(fixture.bundle.manifest.frontendExtensions.map(x=>x.key),['presales-proposal','workbench']);
+  assert.equal(fixture.bundle.manifest.agents[0].tools.length,6);
+  let state=await invoke({action:'save',payload:{opportunityId:'opp-1',basis:0,operationId:'practice',command:{type:'practice'}}});
+  assert.equal(state.version,1);assert.equal(state.simulated,true);
+  const callTool=(key,input)=>fixture.modules.server.dispatchServerInvocation({kind:'agent_tool',entryKey:`agent-tool/presales-delivery-assistant/${key}`,input});
+  const context=await callTool('read-delivery',{opportunityId:'opp-1',purpose:'customer'});
+  assert.equal(context.basis,1);
+  const candidate=await invoke({action:'template',payload:{opportunityId:'opp-1',purpose:'customer'}});
+  const leaked=structuredClone(candidate);leaked.documents[0].content+='\n依据 official-it。';
+  await assert.rejects(deliver(callTool,leaked),/内部编号/);
+  const result=await deliver(callTool,candidate);assert.equal(result.documentCount,1);
+  assert.deepEqual((await invoke({action:'load',payload:'opp-1'})).artifacts,[]);
+  const pending=await invoke({action:'candidate',payload:'opp-1'});assert.deepEqual(pending,candidate);
+  state=await invoke({action:'save',payload:{opportunityId:'opp-1',basis:1,operationId:'adopt',command:{type:'adopt',candidate:pending}}});
+  assert.equal(state.artifacts.length,1);assert.equal(state.commitment,null);
+  const continued=JSON.parse((await callTool('read-delivery',{opportunityId:'opp-1',purpose:'customer'})).context.join(''));
+  assert.deepEqual(continued.existingMaterials.map(d=>d.id),[state.artifacts[0].id]);
+  assert.equal(continued.existingMaterials[0].content,state.artifacts[0].content);
+  assert.match((await invoke({action:'candidate',payload:'opp-1'})).error,/已变化|会话已更新/);
+  mock.db.denied.add('opp-1');assert.match((await invoke({action:'load',payload:'opp-1'})).error,/无权/);const unreadable=await callTool('read-delivery',{opportunityId:'opp-1'});assert.equal(unreadable.status,'unavailable');assert.equal(unreadable.context,undefined);
+});
+test('真实 Client Worker → 共享编辑器 → Server Bundle → 附件/CAS → 页面回读，长正文整体传输',async()=>{
+  mock.db.denied.clear();
+  const runtime=await guestRuntime();let tree=runtime.emptyTree();
+  const guest=runtime.createGuestRuntime(fixture.modules.client.createClientApp,message=>{if(message.type==='ui_patch')tree=runtime.applyTreePatch(tree,message.patch);},{
+    currentUser:{workspaceMemberId:'sales',displayName:'销售顾问（模拟）',primaryEmailAddress:null,avatarUrl:null},
+    invokeServerFunction:(entryKey,args)=>fixture.modules.server.dispatchServerInvocation({kind:'server_function',entryKey,args}),
+  });
+  guest.mount('view','workbench',{params:{opportunityId:'opp-1',experience:'legacy'}});
+  const label=id=>{const node=tree.nodes[id];return !node?'':node.type==='TextValue'?node.props.text:node.children.map(label).join('');};
+  const descendants=(node,visible=false)=>!node || (visible&&node.props.hidden)?[]:[node,...node.children.flatMap(id=>descendants(tree.nodes[id],visible))];
+  const visible=()=>tree.roots.flatMap(id=>descendants(tree.nodes[id],true));
+  const candidateAreas=()=>{const root=Object.values(tree.nodes).find(n=>n.props['aria-label']==='本次材料候选');return descendants(root).filter(n=>n.type==='DocumentEditor');};
+  const wait=async predicate=>{const deadline=Date.now()+5000;while(!predicate()){if(Date.now()>deadline)assert.fail('未呈现预期页面状态');await new Promise(resolve=>setTimeout(resolve,10));}};
+  const click=async name=>{await wait(()=>visible().some(n=>n.type==='button'&&label(n.id)===name));const n=visible().find(n=>n.type==='button'&&label(n.id)===name);await guest.dispatch('view',n.props.onClick.callbackId,[],`request-${Date.now()}`);};
+  try {
+    await click('待审阅');
+    const candidate=await invoke({action:'template',payload:{opportunityId:'opp-1',purpose:'customer'}});
+    candidate.documents[0].content='长文资料。'.repeat(1100);
+    const editing=await invoke({action:'begin-revision',payload:{opportunityId:'opp-1',text:'请全文改写当前材料。',references:[],candidate:null}});
+    await finishDelivery(tool,await tool('edit-delivery',{opportunityId:'opp-1',basis:candidate.basis,editId:editing.editId,edits:[],rewrites:candidate.documents,newDocuments:[],titles:[]}),candidate);
+    await click('取回待审阅成果');await click('编辑与 AI 修改');await wait(()=>candidateAreas().length===1);
+    const areas=candidateAreas(),originalText=areas.map(n=>n.props.value).join('');
+    assert(originalText.length>4096);assert.equal(areas.length,1);
+    await guest.dispatch('view',areas[0].props.onChange.callbackId,[{documentId:areas[0].props.documentId,value:'修改开头。'+originalText.slice(20),origin:'user'}],'edit-long-document');
+    await wait(()=>candidateAreas().map(n=>n.props.value).join('').startsWith('修改开头。'));
+    await click('采用并保存材料');await wait(()=>Object.values(tree.nodes).some(n=>n.type==='TextValue'&&String(n.props.text).includes('已保存第 3 版')));
+    const saved=await invoke({action:'load',payload:'opp-1'});
+    assert(saved.artifacts.at(-1).content.endsWith(originalText.slice(20)));
+    assert.equal(saved.commitment,null);
+    await click('编辑与 AI 修改');
+    await wait(()=>visible().some(n=>n.type==='DocumentEditor'));
+    const revise=visible().find(n=>n.type==='DocumentEditor');
+    await guest.dispatch('view',revise.props.onChange.callbackId,[{documentId:revise.props.documentId,value:'顾问核对后的新开头。',origin:'user'}],'revise-saved');
+    await click('另存修订版');
+    await wait(()=>Object.values(tree.nodes).some(n=>n.type==='TextValue'&&String(n.props.text).includes('已保存第 4 版')));
+    const revised=await invoke({action:'load',payload:'opp-1'});
+    assert.equal(revised.artifacts.length,saved.artifacts.length+1);
+    assert.deepEqual(revised.artifacts.slice(0,-1),saved.artifacts);
+    assert(revised.artifacts.at(-1).content.startsWith('顾问核对后的新开头。'));
+    assert.deepEqual(revised.commitment,saved.commitment);
+  } finally {guest.unmount('view');}
+});
+test('起草入口绑定本 App Agent 和当前阶段，建议成功后自动取回候选',async()=>{
+  mock.db.denied.clear();
+  if(!await invoke({action:'load',payload:'opp-1'}))await invoke({action:'save',payload:{opportunityId:'opp-1',basis:0,operationId:'chat-practice',command:{type:'practice'}}});
+  const before=await invoke({action:'load',payload:'opp-1'});
+  const runtime=await guestRuntime();let tree=runtime.emptyTree();
+  const guest=runtime.createGuestRuntime(fixture.modules.client.createClientApp,m=>{if(m.type==='ui_patch')tree=runtime.applyTreePatch(tree,m.patch);},{
+    currentUser:{workspaceMemberId:'sales',displayName:'销售顾问（模拟）',primaryEmailAddress:null,avatarUrl:null},
+    invokeServerFunction:(entryKey,args)=>fixture.modules.server.dispatchServerInvocation({kind:'server_function',entryKey,args}),
+  });
+  const label=id=>{const n=tree.nodes[id];return !n?'':n.type==='TextValue'?n.props.text:n.children.map(label).join('');};
+  const wait=async predicate=>{const deadline=Date.now()+5000;while(!predicate()){if(Date.now()>deadline)assert.fail('未呈现专用顾问或候选');await new Promise(r=>setTimeout(r,10));}};
+  const click=async name=>{await wait(()=>Object.values(tree.nodes).some(n=>n.type==='button'&&label(n.id)===name));const n=Object.values(tree.nodes).find(n=>n.type==='button'&&label(n.id)===name);await guest.dispatch('chat-view',n.props.onClick.callbackId,[],name);};
+  guest.mount('chat-view','workbench',{params:{opportunityId:'opp-1',experience:'legacy'}});
+  try {
+    await wait(()=>Object.values(tree.nodes).some(n=>n.type==='ConversationRoot'));
+    const chat=Object.values(tree.nodes).find(n=>n.type==='ConversationRoot');
+    assert.equal(chat.props.agentId,'presales-delivery-assistant');assert.match(chat.props.context,/opportunityId=opp-1/);assert.match(chat.props.scenario,/advisor-opp-1/);
+    const turn=await guest.dispatch('chat-view',chat.props.onPrepareTurn.callbackId,[{text:'整理资料',references:[]}],'prepare');
+    assert.equal(turn.context.basis,before.version);assert.equal(turn.context.opportunityId,'opp-1');assert.equal(turn.context.purpose,'customer');
+    const material=before.artifacts.at(-1);
+    const referenced=await guest.dispatch('chat-view',chat.props.onPrepareTurn.callbackId,[{text:'修改成果',references:[{id:'valid',type:'material',label:material.title,value:{opportunityId:'opp-1',artifactId:material.id,content:'客户端伪造正文'}}]}],'valid-ref');
+    assert.equal(referenced.references[0].snapshot.content,material.content);
+    assert.equal(referenced.references[0].revision,String(before.version));
+    assert.deepEqual(referenced.references[0].value,{opportunityId:'opp-1',artifactId:material.id});
+    await assert.rejects(guest.dispatch('chat-view',chat.props.onPrepareTurn.callbackId,[{text:'串业务',references:[{id:'bad',type:'material',label:'错误引用',value:{opportunityId:'opp-2',artifactId:'doc-2-0'}}]}],'bad-ref'),/当前业务/);
+    const candidate={opportunityId:'opp-1',basis:before.version,purpose:'customer',documents:[{kind:material.kind,title:material.title,content:material.content,sourceIds:material.sourceIds}],questions:[]};
+    await deliver(tool,candidate);
+    await guest.dispatch('chat-view',chat.props.onToolCall.callbackId,[{eventId:'e',conversationId:'c',turnId:'t',executionId:'x',toolCallId:'tool',tool:{kind:'app',key:'suggest-delivery',name:'建议材料'},phase:'succeeded',result:{status:'submitted'}}],'suggested');
+    await wait(()=>Object.values(tree.nodes).some(n=>n.props['aria-label']==='本次材料候选'));
+    assert.equal((await invoke({action:'load',payload:'opp-1'})).version,before.version);
+    const candidateRoot=Object.values(tree.nodes).find(n=>n.props['aria-label']==='本次材料候选');
+    const descend=node=>[node,...node.children.flatMap(id=>descend(tree.nodes[id]))];
+    const edit=descend(candidateRoot).find(n=>n.type==='button'&&label(n.id)==='编辑与 AI 修改');
+    await guest.dispatch('chat-view',edit.props.onClick.callbackId,[],'edit-before-rework');
+    await wait(()=>descend(Object.values(tree.nodes).find(n=>n.props['aria-label']==='本次材料候选')).some(n=>n.type==='DocumentEditor'));
+    const area=descend(Object.values(tree.nodes).find(n=>n.props['aria-label']==='本次材料候选')).find(n=>n.type==='DocumentEditor');
+    await guest.dispatch('chat-view',area.props.onChange.callbackId,[{documentId:area.props.documentId,value:'顾问尚未采用的事实校订，必须保留。',origin:'user'}],'local-draft-edit');
+    const draftRef={id:'draft-initial',type:'draft',label:'夹带标题',value:{opportunityId:'opp-1',basis:before.version,kind:'initial',content:'夹带正文'}};
+    const revisedTurn=await guest.dispatch('chat-view',chat.props.onPrepareTurn.callbackId,[{text:'请返修',references:[draftRef]}],'prepare-rework');
+    assert(revisedTurn.references[0].snapshot.document.content.endsWith('顾问尚未采用的事实校订，必须保留。'));
+    assert.equal(revisedTurn.context.mode,'patch');
+    const fullTurn=await guest.dispatch('chat-view',chat.props.onPrepareTurn.callbackId,[{text:'请全文改写这份工作稿，重新组织结构。',references:[draftRef]}],'prepare-full-rework');
+    assert.equal(fullTurn.context.mode,'rewrite');assert.deepEqual(fullTurn.context.rewriteKinds,['initial']);
+    assert(fullTurn.references[0].snapshot.document.content.endsWith('顾问尚未采用的事实校订，必须保留。'));
+    const noFull=await guest.dispatch('chat-view',chat.props.onPrepareTurn.callbackId,[{text:'不要全文改写，只改第一处。',references:[draftRef]}],'prepare-denied-full');assert.equal(noFull.context.mode,'patch');
+    const pendingEdit=await tool('edit-delivery',{opportunityId:'opp-1',basis:before.version,editId:noFull.context.editId,edits:[],rewrites:[],newDocuments:[],titles:[]});await finishDelivery(tool,pendingEdit,candidate);
+    await guest.dispatch('chat-view',area.props.onChange.callbackId,[{documentId:area.props.documentId,value:'AI 工作期间顾问新增的校订，不可自动覆盖。',origin:'user'}],'edit-while-ai-working');
+    await guest.dispatch('chat-view',chat.props.onToolCall.callbackId,[{eventId:'e2',conversationId:'c',turnId:'t',executionId:'x',toolCallId:'tool',tool:{kind:'app',key:'suggest-delivery',name:'建议材料'},phase:'succeeded',result:{status:'submitted'}}],'protect-new-edit');
+    await wait(()=>Object.values(tree.nodes).some(n=>n.type==='DocumentEditor'&&n.props.value==='AI 工作期间顾问新增的校订，不可自动覆盖。'));
+    await wait(()=>Object.values(tree.nodes).some(n=>n.type==='TextValue'&&String(n.props.text).includes('已保留这些修改')));
+    assert(Object.values(tree.nodes).some(n=>n.type==='DocumentEditor'&&n.props.value==='AI 工作期间顾问新增的校订，不可自动覆盖。'));
+    assert(!JSON.stringify(revisedTurn.references).includes('夹带'));
+    assert.equal((await invoke({action:'load',payload:'opp-1'})).version,before.version);
+  } finally {guest.unmount('chat-view');}
+});
+
+test('FIT-PD-004：Agent 结构化建议经过候选与人工采用，仅一次保存且不确认范围',async()=>{
+  mock.db.denied.clear();
+  const source={id:'feedback-new',title:'新增反馈',kind:'simulated',text:'本期贯通项目、合同与工时；历史凭证迁移不在本期。'};
+  const first=await invoke({action:'save',payload:{opportunityId:'opp-2',basis:0,operationId:'new-source',command:{type:'source',source}}});
+  const candidate={opportunityId:'opp-2',basis:first.version,purpose:'customer',documents:[],questions:[],changes:{requirements:[{id:'r-new',text:'项目合同工时协同',included:true,sourceId:source.id,evidence:source.text}]}};
+  await deliver(tool,candidate);
+  assert.equal((await invoke({action:'load',payload:'opp-2'})).requirements.length,0);
+  const pending=await invoke({action:'candidate',payload:'opp-2'});assert.equal(pending.changes.requirements[0].evidence,source.text);
+  const saved=await invoke({action:'save',payload:{opportunityId:'opp-2',basis:first.version,operationId:'apply-new',command:{type:'adopt',candidate:pending}}});
+  assert.equal(saved.version,first.version+1);assert.equal(saved.requirements[0].confirmed,false);assert.equal(saved.commitment,null);
+  assert.deepEqual((await invoke({action:'load',payload:'opp-2'})).requirements,saved.requirements);
+});
+
+test('FIT-PD-007：初稿内部复核→AI局部修正→送审→采用刷新；绕过、跨成员、撤权及旧版拒绝',async()=>{
+ mock.db.denied.clear();mock.db.records.set('opp-3','复核演练（模拟）');
+ const source={id:'training-receipt',kind:'simulated',title:'培训与上线回执（模拟）',text:'两位关键用户参加培训。上线日期尚未确定。'};
+ const first=await invoke({action:'save',payload:{opportunityId:'opp-3',basis:0,operationId:'preflight-source',command:{type:'source',source}}});
+ const draft={opportunityId:'opp-3',basis:first.version,purpose:'customer',documents:[{kind:'initial',title:'初步建议（模拟）',content:'两位关键用户已能独立操作。\n\n顾问校订：只围绕本次沟通。',sourceIds:[source.id]}],questions:['是否还要验证操作能力？']};
+ const staged=await tool('review-delivery',draft);assert.equal(staged.status,'reviewing',staged.message);
+ assert.equal(await invoke({action:'candidate',payload:'opp-3'}),null);
+ const review={opportunityId:'opp-3',basis:first.version,reviewId:staged.reviewId,corrections:[{kind:'initial',before:'两位关键用户已能独立操作。',after:'两位关键用户参加培训。',reason:'资料仅证明参与。'}],checks:['facts','commitments','completion','consistency'].map(topic=>({topic,note:'只保留参与事实，不新增验证义务；保留校订。',evidence:[{sourceId:source.id,quote:'两位关键用户参加培训。'}]})),impacts:[],decisions:[]};
+ assert.equal((await tool('suggest-delivery',{...review,reviewId:'made-up'})).status,'needs_revision');
+ const fake=structuredClone(review);fake.checks[0].evidence[0].quote='不存在的原文';assert.equal((await tool('suggest-delivery',fake)).status,'needs_revision');
+ mock.db.member='other';mock.globals();assert.equal((await tool('suggest-delivery',review)).status,'needs_revision');
+ mock.db.member='sales';mock.globals();mock.db.denied.add('opp-3');assert.equal((await tool('suggest-delivery',review)).status,'needs_revision');
+ mock.db.denied.clear();assert.equal((await tool('suggest-delivery',review)).status,'submitted');
+ const bundle=await invoke({action:'reviewed-candidate',payload:'opp-3'});assert.equal(bundle.review.corrections.length,1);assert.deepEqual(bundle.candidate.questions,[]);
+ assert.equal(bundle.candidate.documents[0].content,JSON.parse(staged.context.join('')).draft.documents[0].content.replace('两位关键用户已能独立操作。','两位关键用户参加培训。'));
+ assert.equal((await invoke({action:'load',payload:'opp-3'})).version,first.version);
+ const saved=await invoke({action:'save',payload:{opportunityId:'opp-3',basis:first.version,operationId:'preflight-adopt',command:{type:'adopt',candidate:bundle.candidate}}});
+ assert.equal(saved.version,first.version+1);assert.equal(saved.commitment,null);assert.equal(saved.acceptance,null);assert.equal(saved.serviceHandover,null);
+ assert.deepEqual((await invoke({action:'load',payload:'opp-3'})).artifacts,saved.artifacts);
+ assert.equal((await tool('suggest-delivery',review)).status,'needs_revision');
+});
+
+test('FIT-PD-008：真实工具局部返修与用户明确全文→复核→采用刷新；旧会话、伪造全文和跨成员拒绝',async()=>{
+ mock.db.denied.clear();mock.db.records.set('opp-4','编辑演练（模拟）');
+ const source={id:'revision-source',kind:'simulated',title:'范围记录（模拟）',text:'本期聚焦项目合同工时。上线日期尚未确定。'};
+ let state=await invoke({action:'save',payload:{opportunityId:'opp-4',basis:0,operationId:'revision-source',command:{type:'source',source}}});
+ const initial={opportunityId:'opp-4',basis:state.version,purpose:'customer',documents:[{kind:'initial',title:'初步建议（模拟）',content:'【模拟练习】\n\n重复段。\n\n重复段。\n\n顾问已核对：本期聚焦项目合同工时。',sourceIds:[source.id]}],questions:[]};
+ await deliver(tool,initial);state=await invoke({action:'save',payload:{opportunityId:'opp-4',basis:state.version,operationId:'revision-initial',command:{type:'adopt',candidate:await invoke({action:'candidate',payload:'opp-4'})}}});
+ const local={...initial,basis:state.version,documents:initial.documents.map(d=>({...d,content:d.content+'\n\n顾问未采用补记：不可丢失。'}))};
+ const refs=[{id:'draft',type:'draft',label:'伪造',value:{opportunityId:'opp-4',basis:state.version,kind:'initial',content:'伪造'}}];
+ const session=await invoke({action:'begin-revision',payload:{opportunityId:'opp-4',candidate:local,references:refs,text:'只修改第二处重复段，不要全文改写。'}});
+ assert.equal(session.mode,'patch');assert.deepEqual(session.rewriteKinds,[]);
+ const read=await tool('read-delivery',{opportunityId:'opp-4',editId:session.editId}),context=JSON.parse(read.context.join('')),unit=context.revision.documents[0].units.filter(u=>u.text.includes('重复段。'))[1];
+ const input={opportunityId:'opp-4',basis:state.version,editId:session.editId,edits:[{kind:'initial',unitId:unit.id,before:unit.text,after:unit.text.replace('重复段。','第二段已调整。')}],rewrites:[],newDocuments:[],titles:[]};
+ assert.equal((await tool('review-delivery',{...local,documents:[{...local.documents[0],content:'整篇替换'}]})).status,'needs_revision');
+ assert.equal((await tool('edit-delivery',{...input,edits:[],rewrites:[{...local.documents[0],content:'自封全文许可'}]})).status,'needs_revision');
+ assert.equal((await tool('edit-delivery',{...input,edits:[{...input.edits[0],before:local.documents[0].content}]})).status,'needs_revision');
+ mock.db.member='other';mock.globals();assert.equal((await tool('edit-delivery',input)).status,'needs_revision');mock.db.member='sales';mock.globals();
+ mock.db.denied.add('opp-4');assert.equal((await tool('edit-delivery',input)).status,'needs_revision');mock.db.denied.clear();
+ const staged=await tool('edit-delivery',input);assert.equal(staged.status,'reviewing',staged.message);await finishDelivery(tool,staged,local);
+ const candidate=await invoke({action:'candidate',payload:'opp-4'});assert.equal(candidate.documents[0].content,local.documents[0].content.replace('重复段。\n\n顾问','第二段已调整。\n\n顾问'));assert.equal((await invoke({action:'load',payload:'opp-4'})).version,state.version);
+ state=await invoke({action:'save',payload:{opportunityId:'opp-4',basis:state.version,operationId:'revision-patch-adopt',command:{type:'adopt',candidate}}});
+ assert.equal((await tool('edit-delivery',input)).status,'needs_revision');
+ assert.equal((await invoke({action:'load',payload:'opp-4'})).artifacts.at(-1).content,candidate.documents[0].content);
+ const material=state.artifacts.at(-1),reference={id:'saved',type:'material',label:material.title,value:{opportunityId:'opp-4',artifactId:material.id}};
+ const full=await invoke({action:'begin-revision',payload:{opportunityId:'opp-4',candidate:null,references:[reference],text:'请全文改写这份建议，重新组织结构。'}});assert.equal(full.mode,'rewrite');assert.deepEqual(full.rewriteKinds,['initial']);
+ const replacement={...candidate.documents[0],content:'【模拟练习】\n\n## 新结构\n本期聚焦项目合同工时。\n\n## 顾问保留\n顾问未采用补记：不可丢失。'};
+ const fullStaged=await tool('edit-delivery',{opportunityId:'opp-4',basis:state.version,editId:full.editId,edits:[],rewrites:[replacement],newDocuments:[],titles:[]});await finishDelivery(tool,fullStaged,{...candidate,basis:state.version});
+ const fullCandidate=await invoke({action:'candidate',payload:'opp-4'});assert.equal(fullCandidate.documents[0].content,replacement.content);
+ state=await invoke({action:'save',payload:{opportunityId:'opp-4',basis:state.version,operationId:'revision-full-adopt',command:{type:'adopt',candidate:fullCandidate}}});assert.equal((await invoke({action:'load',payload:'opp-4'})).artifacts.at(-1).content,replacement.content);
+ assert.equal(state.commitment,null);assert.equal(state.acceptance,null);assert.equal(state.serviceHandover,null);
+ const scoped=await invoke({action:'begin-revision',payload:{opportunityId:'opp-4',candidate:null,references:[{...reference,value:{opportunityId:'opp-4',artifactId:state.artifacts.at(-1).id,excerpt:'顾问未采用补记：不可丢失。'}}],text:'只修改这处。'}});
+ const scopedStage=await tool('edit-delivery',{opportunityId:'opp-4',basis:state.version,editId:scoped.editId,edits:[],rewrites:[],newDocuments:[],titles:[]});
+ assert.equal(scopedStage.status,'reviewing');
+ const scopedContext=JSON.parse(scopedStage.context.join(''));
+ const overreach=await tool('suggest-delivery',{opportunityId:'opp-4',basis:state.version,reviewId:scopedStage.reviewId,corrections:[{kind:'initial',before:'## 新结构',after:'## 越界修改',reason:'伪装为复核'}],checks:['facts','commitments','completion','consistency'].map(topic=>({topic,note:'核对来源',evidence:[{sourceId:source.id,quote:source.text}]})),impacts:scopedContext.relatedMaterials.map(d=>({kind:d.kind,note:'核对'})),decisions:[]});
+ assert.equal(overreach.status,'needs_revision');assert.match(overreach.message,/范围/);
+ const newer=await invoke({action:'begin-revision',payload:{opportunityId:'opp-4',candidate:null,references:[],text:'请全文改写。'}});
+ await assert.rejects(finishDelivery(tool,scopedStage,{...candidate,basis:state.version}),/会话已被更新/);
+ await invoke({action:'begin-turn',payload:'opp-4'});
+ assert.equal((await tool('read-delivery',{opportunityId:'opp-4',editId:newer.editId})).status,'unavailable');
+ const next=JSON.parse((await tool('read-delivery',{opportunityId:'opp-4'})).context.join(''));assert.equal(next.revision.mode,'patch');assert.deepEqual(next.revision.rewriteKinds,[]);
+});

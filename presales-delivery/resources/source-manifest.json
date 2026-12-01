@@ -1,0 +1,39 @@
+{
+  "sources": [
+    {
+      "file": "home.html",
+      "url": "https://www.77hub.com/",
+      "capturedAt": "2026-10-25",
+      "sha256": "ca8c98e5e27371c29d8d8cbb54d9e5a8c76fa215c826018b572efcc8ab558235",
+      "bytes": 210297
+    },
+    {
+      "file": "it-solution.html",
+      "url": "https://www.77hub.com/solution/it.html",
+      "capturedAt": "2026-10-25",
+      "sha256": "0f6c311ded854c24be2698e0db5ec0b9be8a5638979e40f1f7ad5feaf13a8241",
+      "bytes": 117677
+    },
+    {
+      "file": "project-product.html",
+      "url": "https://www.77hub.com/products/pm.html",
+      "capturedAt": "2026-10-25",
+      "sha256": "72d7c47b77766dddf7235225943578293316ba86a64442fa0f007fabcf5754b0",
+      "bytes": 128526
+    },
+    {
+      "file": "downloads.html",
+      "url": "https://www.77hub.com/xz.html",
+      "capturedAt": "2026-10-25",
+      "sha256": "0ec6a04e23077e2975586f55c151489b36884f9e1a6b68e5a6d8ea35f3f8403b",
+      "bytes": 102213
+    },
+    {
+      "file": "service-erp-whitepaper-2025b.pdf",
+      "url": null,
+      "capturedAt": "2026-10-25",
+      "sha256": "550aed4e7a29d86c4a5fea686821ec02f10e4624e5dc55c322875c55d1a0eb86",
+      "bytes": 9859736
+    }
+  ]
+}

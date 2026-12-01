@@ -1,0 +1,1775 @@
+[
+  {
+    "key": "sales",
+    "name": "市场销售中心",
+    "shortRole": "销售总监 / 担当",
+    "scopeHint": "对比各战区签单目标达成、商机转化漏斗与签约毛利偏离。",
+    "kpis": [
+      {
+        "label": "当月签单实绩",
+        "main": "¥6,625",
+        "unit": "万",
+        "sub": "达成率 92.0% (目标7,200万)",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "在手商机转化",
+        "main": "40.3",
+        "unit": "%",
+        "sub": "OK 31项 · 无单超期 7项",
+        "tone": "accent",
+        "spark": "up",
+        "sparkColor": "#6366f1"
+      },
+      {
+        "label": "本部签约毛利率",
+        "main": "31.8",
+        "unit": "%",
+        "sub": "较精算基准 -3.6 pts",
+        "tone": "bad",
+        "spark": "down",
+        "sparkColor": "#8b5cf6"
+      },
+      {
+        "label": "待协催逾期应收",
+        "main": "¥1,070",
+        "unit": "万",
+        "sub": "关联历史特批 6 次",
+        "tone": "muted",
+        "spark": "wave",
+        "sparkColor": "#94a3b8"
+      }
+    ],
+    "charts": [
+      {
+        "title": "商机立项到销售订单转化漏斗",
+        "sub": "识别售前跟进转化效率与超 90 天无订单沉淀（7项）",
+        "kind": "funnel",
+        "funnelSteps": [
+          {
+            "val": "77 项",
+            "label": "1.1 客户报备与立项总数"
+          },
+          {
+            "val": "58 项",
+            "label": "1.6 完成方案与项目精算"
+          },
+          {
+            "val": "38 项",
+            "label": "1.9 完成销售合同签署"
+          },
+          {
+            "val": "31 项 (¥6,625万)",
+            "label": "2.1 销售助理已下达 ERP 订单"
+          }
+        ]
+      },
+      {
+        "title": "各销售战区：当月目标 vs 实绩",
+        "sub": "单位：万元 · 顶部标注实绩毛利率",
+        "kind": "paired",
+        "paired": {
+          "maxVal": 2200,
+          "legendA": "月度目标",
+          "legendB": "当月实绩",
+          "items": [
+            {
+              "label": "海外整线",
+              "a": 2000,
+              "b": 1890,
+              "top": "38.6%"
+            },
+            {
+              "label": "大客户部",
+              "a": 1500,
+              "b": 1536,
+              "top": "26.4%",
+              "warn": true
+            },
+            {
+              "label": "销售一部",
+              "a": 1300,
+              "b": 1172,
+              "top": "28.9%",
+              "warn": true
+            },
+            {
+              "label": "华东渠道公司",
+              "a": 800,
+              "b": 692,
+              "top": "34.2%"
+            },
+            {
+              "label": "区域销售",
+              "a": 600,
+              "b": 548,
+              "top": "35.1%"
+            },
+            {
+              "label": "华南智联",
+              "a": 500,
+              "b": 322,
+              "top": "30.5%"
+            }
+          ]
+        }
+      }
+    ],
+    "todosTitle": "市场销售中心 · 跨项目商务与下单待办",
+    "todosBadge": "待办 3 项",
+    "todos": [
+      {
+        "owner": "周明",
+        "role": "大客户一部",
+        "projId": "p3",
+        "proj": "华南车规电子SMT整线改造",
+        "wbs": "2.9 七合一商务签证",
+        "gap": "双轨接驳台+6套治具增配待与客户补签补充协议",
+        "due": "11-15",
+        "delay": "+13d",
+        "impact": "侵蚀项目毛利 -11.6%"
+      },
+      {
+        "owner": "王助理",
+        "role": "销售助理组",
+        "projId": "p6",
+        "proj": "华南智造-整线设备租赁",
+        "wbs": "2.1 销售助理下单",
+        "gap": "立项超108天未生成ERP销售订单，需确认终止或追单",
+        "due": "01-30",
+        "delay": "+108d",
+        "impact": "已耗售前差旅 ¥12.4万"
+      },
+      {
+        "owner": "周明",
+        "role": "大客户一部",
+        "projId": "p3",
+        "proj": "华南车规电子SMT整线改造",
+        "wbs": "3.2 逾期协同催收",
+        "gap": "历史3次特批出货旧债逾期94天，需总监协同约谈",
+        "due": "11-20",
+        "delay": "+8d",
+        "impact": "名下逾期应收 ¥680.0万"
+      }
+    ],
+    "ledgerTitle": "销售团队目标达成、漏斗与回款责任明细表",
+    "ledgerSub": "覆盖 7 个销售作战单元",
+    "columns": [
+      "销售担当 / 团队",
+      "在手项目漏斗",
+      "当月目标",
+      "当月实绩",
+      "达成率",
+      "实绩毛利",
+      "历史特批",
+      "名下逾期应收"
+    ],
+    "rows": [
+      {
+        "projId": "p1",
+        "cells": [
+          {
+            "text": "林远",
+            "sub": "海外整线部",
+            "tone": "strong"
+          },
+          {
+            "text": "9项 (OK 4 / 跟进 5 / 无单 0)"
+          },
+          {
+            "text": "¥2,000万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥1,890万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "95%",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "38.6%",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "0 次",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "—",
+            "align": "right",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "projId": "p3",
+        "cells": [
+          {
+            "text": "周明",
+            "sub": "大客户一部",
+            "tone": "strong"
+          },
+          {
+            "text": "14项 (OK 6 / 跟进 7 / 无单 1)"
+          },
+          {
+            "text": "¥1,500万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥1,536万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "102%",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "26.4%",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "3 次",
+            "align": "right",
+            "tone": "warn"
+          },
+          {
+            "text": "¥680.0万",
+            "align": "right",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p2",
+        "cells": [
+          {
+            "text": "陈峰",
+            "sub": "销售一部",
+            "tone": "strong"
+          },
+          {
+            "text": "19项 (OK 7 / 跟进 9 / 无单 3)"
+          },
+          {
+            "text": "¥1,300万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥1,172万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "90%",
+            "align": "right",
+            "tone": "accent"
+          },
+          {
+            "text": "28.9%",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "1 次",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥245.0万",
+            "align": "right",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p5",
+        "cells": [
+          {
+            "text": "郭航",
+            "sub": "华东渠道公司销售",
+            "tone": "strong"
+          },
+          {
+            "text": "11项 (OK 4 / 跟进 6 / 无单 1)"
+          },
+          {
+            "text": "¥800万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥692万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "87%",
+            "align": "right",
+            "tone": "accent"
+          },
+          {
+            "text": "34.2%",
+            "align": "right"
+          },
+          {
+            "text": "0 次",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥32.0万",
+            "align": "right",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "projId": "p7",
+        "cells": [
+          {
+            "text": "吴涛",
+            "sub": "区域销售部",
+            "tone": "strong"
+          },
+          {
+            "text": "8项 (OK 4 / 跟进 4 / 无单 0)"
+          },
+          {
+            "text": "¥600万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥548万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "91%",
+            "align": "right",
+            "tone": "accent"
+          },
+          {
+            "text": "35.1%",
+            "align": "right"
+          },
+          {
+            "text": "0 次",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "—",
+            "align": "right",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "projId": "p8",
+        "cells": [
+          {
+            "text": "许静",
+            "sub": "IHE产品中心",
+            "tone": "strong"
+          },
+          {
+            "text": "6项 (OK 4 / 跟进 2 / 无单 0)"
+          },
+          {
+            "text": "¥500万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥465万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "93%",
+            "align": "right",
+            "tone": "accent"
+          },
+          {
+            "text": "37.6%",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "0 次",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "—",
+            "align": "right",
+            "tone": "muted"
+          }
+        ]
+      },
+      {
+        "projId": "p6",
+        "cells": [
+          {
+            "text": "赵凯",
+            "sub": "华南智联销售",
+            "tone": "strong"
+          },
+          {
+            "text": "10项 (OK 2 / 跟进 6 / 无单 2)"
+          },
+          {
+            "text": "¥500万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥322万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "64%",
+            "align": "right",
+            "tone": "warn"
+          },
+          {
+            "text": "30.5%",
+            "align": "right"
+          },
+          {
+            "text": "2 次",
+            "align": "right",
+            "tone": "warn"
+          },
+          {
+            "text": "¥112.5万",
+            "align": "right",
+            "tone": "bad"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "supply",
+    "name": "供应链与 PMC",
+    "shortRole": "供应链总监 / PMC",
+    "scopeHint": "评估三方寻源降本效能、资源池覆盖率、付款账期结构与退租设备内部调拨。",
+    "kpis": [
+      {
+        "label": "当月寻源定标总额",
+        "main": "¥1,061",
+        "unit": "万",
+        "sub": "完成 697项 · 准时率 94.5%",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "当月比价降本贡献",
+        "main": "¥39.6",
+        "unit": "万",
+        "sub": "新购均降 -14.0%",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "资源池规范比价率",
+        "main": "87.6",
+        "unit": "%",
+        "sub": "指定价占 12.4% (仅降0.4%)",
+        "tone": "accent",
+        "spark": "wave",
+        "sparkColor": "#6366f1"
+      },
+      {
+        "label": "退租可调拨替代机",
+        "main": "2",
+        "unit": "台",
+        "sub": "替代华东车灯新购省 ¥365万",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#8b5cf6"
+      }
+    ],
+    "charts": [
+      {
+        "title": "供应链寻源与账期健康度模型",
+        "sub": "当前实绩表现 vs 年度改善目标（拉升背靠背账期与旧机复用率）",
+        "kind": "radar",
+        "radar": {
+          "axes": [
+            "资源池覆盖",
+            "新购降本率",
+            "准时定标",
+            "背靠背账期",
+            "退租机复用"
+          ],
+          "curVals": [
+            0.88,
+            0.86,
+            0.94,
+            0.48,
+            0.72
+          ],
+          "planVals": [
+            0.92,
+            0.8,
+            0.9,
+            0.78,
+            0.85
+          ],
+          "curLabel": "当月实绩",
+          "planLabel": "目标基线"
+        }
+      },
+      {
+        "title": "各采购品类：首轮报价 vs 定标实绩",
+        "sub": "单位：万元 · 直观对比多家比价降幅与指定采购零降幅",
+        "kind": "paired",
+        "paired": {
+          "maxVal": 560,
+          "legendA": "首轮报价",
+          "legendB": "最终定标",
+          "items": [
+            {
+              "label": "全新主机",
+              "a": 520,
+              "b": 447,
+              "top": "-14.0%"
+            },
+            {
+              "label": "二手整机",
+              "a": 410,
+              "b": 380,
+              "top": "可调拨替代"
+            },
+            {
+              "label": "周边回流焊",
+              "a": 212,
+              "b": 195,
+              "top": "-8.0%"
+            },
+            {
+              "label": "指定价AOI",
+              "a": 151,
+              "b": 151,
+              "top": "-0.4%",
+              "warn": true
+            },
+            {
+              "label": "仿制MRO",
+              "a": 86,
+              "b": 71,
+              "top": "-17.4%"
+            }
+          ]
+        }
+      }
+    ],
+    "todosTitle": "供应链与 PMC · 跨项目寻源与调拨待办",
+    "todosBadge": "待办 3 项",
+    "todos": [
+      {
+        "owner": "宋健",
+        "role": "资产运营 & PMC",
+        "projId": "p2",
+        "proj": "华东车灯 IHE 整线租赁",
+        "wbs": "2.2 PMC统筹",
+        "gap": "锁定岭南微电子4.1即将退场的 2 台松下 NPM-W2 替代新购",
+        "due": "11-30",
+        "delay": "临期",
+        "impact": "节省外购现金 ¥365万"
+      },
+      {
+        "owner": "沈悦",
+        "role": "供应链设备采购",
+        "projId": "p2",
+        "proj": "华东车灯 IHE 整线租赁",
+        "wbs": "2.3 供应链寻源",
+        "gap": "请购单 REQ-DEMO-002 暂停外部100%预付打款，改内部调拨",
+        "due": "12-02",
+        "delay": "待办",
+        "impact": "释放全款预付 ¥380万"
+      },
+      {
+        "owner": "何宁",
+        "role": "供应链周边采购",
+        "projId": "p3",
+        "proj": "华南车规电子SMT整线改造",
+        "wbs": "2.3 增配紧急寻源",
+        "gap": "七合一补单非标治具核价与历史采购比价归档",
+        "due": "11-26",
+        "delay": "+2d",
+        "impact": "控制返工增配采购成本"
+      }
+    ],
+    "ledgerTitle": "重点项目三方比价定标与退租资产替代台账",
+    "ledgerSub": "展示首轮报价 vs 定标降幅及上下游账期匹配",
+    "columns": [
+      "采购单 / 采购员",
+      "关联项目",
+      "设备物料与新旧属性",
+      "资源池分级",
+      "首轮报价",
+      "定标价 (降幅)",
+      "上游 vs 下游账期",
+      "PMC统筹状态"
+    ],
+    "rows": [
+      {
+        "projId": "p1",
+        "cells": [
+          {
+            "text": "REQ-DEMO-001",
+            "sub": "方琳",
+            "tone": "strong"
+          },
+          {
+            "text": "海川新能源欧洲工厂SMT整线 →",
+            "tone": "accent"
+          },
+          {
+            "text": "#全新原装 松下 NPM-W2 主机及贴装头"
+          },
+          {
+            "text": "多家资源池",
+            "tone": "badge-ok"
+          },
+          {
+            "text": "¥980.0万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥912.0万 (-6.9%)",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "预付50% vs 30/30/30/10"
+          },
+          {
+            "text": "U8已入库 (静置22d)"
+          }
+        ]
+      },
+      {
+        "projId": "p2",
+        "cells": [
+          {
+            "text": "REQ-DEMO-002",
+            "sub": "沈悦",
+            "tone": "strong"
+          },
+          {
+            "text": "华东车灯 IHE 整线租赁 →",
+            "tone": "accent"
+          },
+          {
+            "text": "#二手原装 松下 NPM-W2 贴片机 (2台)"
+          },
+          {
+            "text": "多家资源池",
+            "tone": "badge-ok"
+          },
+          {
+            "text": "¥410.0万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥380.0万 (-7.3%)",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "100%预付 vs 36期收租",
+            "tone": "bad"
+          },
+          {
+            "text": "拟改PMC退租机调拨 (省365万)",
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "projId": "p3",
+        "cells": [
+          {
+            "text": "REQ-DEMO-003",
+            "sub": "何宁",
+            "tone": "strong"
+          },
+          {
+            "text": "华南车规电子SMT整线改造 →",
+            "tone": "accent"
+          },
+          {
+            "text": "#全新原装 REHM 真空回流焊 VXP"
+          },
+          {
+            "text": "多家资源池",
+            "tone": "badge-ok"
+          },
+          {
+            "text": "¥212.0万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥195.0万 (-8.0%)",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "100%提货现款 vs 终验90天",
+            "tone": "bad"
+          },
+          {
+            "text": "已发客户现场"
+          }
+        ]
+      },
+      {
+        "projId": "p5",
+        "cells": [
+          {
+            "text": "REQ-DEMO-004",
+            "sub": "唐薇",
+            "tone": "strong"
+          },
+          {
+            "text": "消费电子 3D AOI 直发安装 →",
+            "tone": "accent"
+          },
+          {
+            "text": "#全新原装 PARMI 3D AOI 检测机"
+          },
+          {
+            "text": "指定供应商指定价",
+            "tone": "badge-miss"
+          },
+          {
+            "text": "¥151.0万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥151.0万 (0.0%)",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "预付50% vs 验收60天"
+          },
+          {
+            "text": "直发客户现场 (0降幅)",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p9",
+        "cells": [
+          {
+            "text": "REQ-DEMO-005",
+            "sub": "陆宇",
+            "tone": "strong"
+          },
+          {
+            "text": "连接器科技2026年度备件与MRO →",
+            "tone": "accent"
+          },
+          {
+            "text": "#全新仿制 NPM真空泵与吸嘴组"
+          },
+          {
+            "text": "多家资源池",
+            "tone": "badge-ok"
+          },
+          {
+            "text": "¥8.6万",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥7.1万 (-17.4%)",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "月结60天 vs 月结45天",
+            "tone": "good"
+          },
+          {
+            "text": "背靠背达标",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "service",
+    "name": "技术服务与 IHE",
+    "shortRole": "服务主管 / IHE驻厂",
+    "scopeHint": "对比各服务组精算工时负荷、单据自动回写及时率与现场返工差旅控制。",
+    "kpis": [
+      {
+        "label": "在途交付与驻厂项目",
+        "main": "18",
+        "unit": "项",
+        "sub": "厂内5项 · 现场8项 · IHE 5项",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "待回写关键技术报告",
+        "main": "3",
+        "unit": "份",
+        "sub": "缺整修单1份 · 待签终验2份",
+        "tone": "accent",
+        "spark": "wave",
+        "sparkColor": "#6366f1"
+      },
+      {
+        "label": "当月工时负荷率",
+        "main": "106.7",
+        "unit": "%",
+        "sub": "635 / 595 人天 (华南返工超支)",
+        "tone": "bad",
+        "spark": "up",
+        "sparkColor": "#8b5cf6"
+      },
+      {
+        "label": "差旅费用预算执行",
+        "main": "¥98.3",
+        "unit": "万",
+        "sub": "预算池 ¥99.0万 · 整体受控",
+        "tone": "good",
+        "spark": "wave",
+        "sparkColor": "#94a3b8"
+      }
+    ],
+    "charts": [
+      {
+        "title": "各服务团队工时：精算定额 vs 实际填报",
+        "sub": "单位：人天 · 珊瑚色标识因二次改配超预算团队",
+        "kind": "paired",
+        "paired": {
+          "maxVal": 340,
+          "legendA": "精算预算",
+          "legendB": "实际投入",
+          "items": [
+            {
+              "label": "整修一部",
+              "a": 45,
+              "b": 52,
+              "top": "116%"
+            },
+            {
+              "label": "华南驻场",
+              "a": 75,
+              "b": 168,
+              "top": "224%",
+              "warn": true
+            },
+            {
+              "label": "海外三组",
+              "a": 120,
+              "b": 67,
+              "top": "56%"
+            },
+            {
+              "label": "IHE驻厂",
+              "a": 320,
+              "b": 310,
+              "top": "97%"
+            },
+            {
+              "label": "华东联调",
+              "a": 35,
+              "b": 38,
+              "top": "109%"
+            }
+          ]
+        }
+      },
+      {
+        "title": "服务单据回写与一次交付效能",
+        "sub": "重点提升 2.6 整修报告与 2.11 终验单回写率以释放待开票款",
+        "kind": "radar",
+        "radar": {
+          "axes": [
+            "验机单回写",
+            "整修单及时率",
+            "一次终验率",
+            "IHE月结准点",
+            "差旅受控率"
+          ],
+          "curVals": [
+            0.96,
+            0.8,
+            0.72,
+            1,
+            0.88
+          ],
+          "planVals": [
+            0.95,
+            0.95,
+            0.9,
+            0.98,
+            0.92
+          ],
+          "curLabel": "当月实绩",
+          "planLabel": "管理目标"
+        }
+      }
+    ],
+    "todosTitle": "技术服务与 IHE · 跨项目技术节点与单据待办",
+    "todosBadge": "待办 3 项",
+    "todos": [
+      {
+        "owner": "徐刚",
+        "role": "服务一部 (整修)",
+        "projId": "p1",
+        "proj": "海川新能源欧洲工厂SMT整线",
+        "wbs": "2.6 设备整修",
+        "gap": "4台NPM主机已配线调完，需补交《整修报告》自定义表单",
+        "due": "11-20",
+        "delay": "+5d",
+        "impact": "解锁 2.7 发货款 ¥861.3万"
+      },
+      {
+        "owner": "马超",
+        "role": "服务二组 (华南)",
+        "projId": "p3",
+        "proj": "华南车规电子SMT整线改造",
+        "wbs": "2.11 设备验收",
+        "gap": "二次改线联调完毕，追回客户设备科盖章《设备验收报告》",
+        "due": "10-20",
+        "delay": "+32d",
+        "impact": "解锁终验结算 ¥384.0万"
+      },
+      {
+        "owner": "许静",
+        "role": "IHE驻厂运营组",
+        "projId": "p8",
+        "proj": "申城工控控制器 IHE 代工",
+        "wbs": "3.2 按月对账回款",
+        "gap": "12月驻厂产线稼动率与加工月结单提交ERP",
+        "due": "12-25",
+        "delay": "正常",
+        "impact": "关联月度代工费 ¥125.9万"
+      }
+    ],
+    "ledgerTitle": "各服务组及 IHE 团队工时、差旅预算执行台账",
+    "ledgerSub": "自动对比精算工时定额与实际报销费用",
+    "columns": [
+      "服务组 / 负责人",
+      "关联项目",
+      "当前介入节点",
+      "工时 (实填/预算)",
+      "差旅报销 / 预算",
+      "技术单据回写状态"
+    ],
+    "rows": [
+      {
+        "projId": "p1",
+        "cells": [
+          {
+            "text": "技术服务一部 (厂内整修)",
+            "sub": "徐刚",
+            "tone": "strong"
+          },
+          {
+            "text": "海川新能源欧洲工厂SMT整线 →",
+            "tone": "accent"
+          },
+          {
+            "text": "2.6 设备整修"
+          },
+          {
+            "text": "52 / 45 人天",
+            "align": "right",
+            "tone": "warn"
+          },
+          {
+            "text": "¥6.2 / 8万",
+            "align": "right"
+          },
+          {
+            "text": "缺《整修报告》",
+            "tone": "badge-miss"
+          }
+        ]
+      },
+      {
+        "projId": "p3",
+        "cells": [
+          {
+            "text": "技术服务二组 (华南驻场)",
+            "sub": "马超",
+            "tone": "strong"
+          },
+          {
+            "text": "华南车规电子SMT整线改造 →",
+            "tone": "accent"
+          },
+          {
+            "text": "2.9 安调 / 2.11 验收"
+          },
+          {
+            "text": "168 / 75 人天",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "¥48.6 / 22万",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "二次返工 · 待签终验单",
+            "tone": "badge-miss"
+          }
+        ]
+      },
+      {
+        "projId": "p1",
+        "cells": [
+          {
+            "text": "海外交付三组",
+            "sub": "梁波",
+            "tone": "strong"
+          },
+          {
+            "text": "海川新能源欧洲工厂SMT整线 →",
+            "tone": "accent"
+          },
+          {
+            "text": "2.9 海外预布线"
+          },
+          {
+            "text": "67 / 120 人天",
+            "align": "right"
+          },
+          {
+            "text": "¥31.4 / 55万",
+            "align": "right"
+          },
+          {
+            "text": "待2.8报关发运",
+            "tone": "badge-ok"
+          }
+        ]
+      },
+      {
+        "projId": "p8",
+        "cells": [
+          {
+            "text": "IHE产品中心 (驻厂组)",
+            "sub": "许静",
+            "tone": "strong"
+          },
+          {
+            "text": "申城工控控制器 IHE 代工 →",
+            "tone": "accent"
+          },
+          {
+            "text": "3.2 持续量产月结"
+          },
+          {
+            "text": "310 / 320 人天",
+            "align": "right",
+            "tone": "good"
+          },
+          {
+            "text": "¥8.5 / 10万",
+            "align": "right"
+          },
+          {
+            "text": "11月结算单已回写",
+            "tone": "badge-ok"
+          }
+        ]
+      },
+      {
+        "projId": "p5",
+        "cells": [
+          {
+            "text": "华东服务组",
+            "sub": "周工",
+            "tone": "strong"
+          },
+          {
+            "text": "消费电子 3D AOI 直发安装 →",
+            "tone": "accent"
+          },
+          {
+            "text": "2.9 现场联调"
+          },
+          {
+            "text": "38 / 35 人天",
+            "align": "right"
+          },
+          {
+            "text": "¥3.6 / 4万",
+            "align": "right"
+          },
+          {
+            "text": "派工单正常回写",
+            "tone": "badge-ok"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "warehouse",
+    "name": "仓库与关务物流",
+    "shortRole": "仓储主管 / 关务",
+    "scopeHint": "监控用友 U8 齐套入库、在库静置库龄、供应商直发虚拟核销与海外报关进度。",
+    "kpis": [
+      {
+        "label": "当月齐套入库项目",
+        "main": "88.9",
+        "unit": "%",
+        "sub": "U8累计入库 1,280 条序列号",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "在库沉淀项目存货",
+        "main": "¥2,610",
+        "unit": "万",
+        "sub": "含波兰线430条静置 22 天",
+        "tone": "accent",
+        "spark": "wave",
+        "sparkColor": "#8b5cf6"
+      },
+      {
+        "label": "国际报关与直发在途",
+        "main": "5",
+        "unit": "票",
+        "sub": "出口报关3票 · 直发待补2票",
+        "tone": "muted",
+        "spark": "wave",
+        "sparkColor": "#94a3b8"
+      },
+      {
+        "label": "U8单据同步及时率",
+        "main": "96.4",
+        "unit": "%",
+        "sub": "自厂配线仓 100% 实时回写",
+        "tone": "good",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      }
+    ],
+    "charts": [
+      {
+        "title": "采购到仓至出库签收流转漏斗",
+        "sub": "追踪自厂配线与供应商直发两类路径在 U8 中的单据闭环",
+        "kind": "funnel",
+        "funnelSteps": [
+          {
+            "val": "1,280 条",
+            "label": "2.5 企企ERP采购入库(U8同步)与序列号建档"
+          },
+          {
+            "val": "960 条",
+            "label": "2.6 完成厂内领料配线或直发验货"
+          },
+          {
+            "val": "530 条",
+            "label": "2.8 完成 U8 销售出库与出口报关放行"
+          },
+          {
+            "val": "485 条",
+            "label": "客户签收单与关务原产地证核销闭环"
+          }
+        ]
+      },
+      {
+        "title": "企企ERP库存物料库龄(U8同步)：安全基线 vs 当前存量",
+        "sub": "单位：万元 · 重点疏通 16–30 天齐套待发压库项目",
+        "kind": "paired",
+        "paired": {
+          "maxVal": 1200,
+          "legendA": "安全库存上限",
+          "legendB": "当前在库实绩",
+          "items": [
+            {
+              "label": "7天内周转",
+              "a": 750,
+              "b": 680,
+              "top": "正常"
+            },
+            {
+              "label": "8-15天配线",
+              "a": 550,
+              "b": 510,
+              "top": "正常"
+            },
+            {
+              "label": "16-30天静置",
+              "a": 400,
+              "b": 1120,
+              "top": "超标压库",
+              "warn": true
+            },
+            {
+              "label": "30天+退租",
+              "a": 250,
+              "b": 300,
+              "top": "待调拨"
+            }
+          ]
+        }
+      }
+    ],
+    "todosTitle": "仓库与关务物流 · 跨项目出入库与报关待办",
+    "todosBadge": "待办 3 项",
+    "todos": [
+      {
+        "owner": "高翔",
+        "role": "金山整机仓",
+        "projId": "p1",
+        "proj": "海川新能源欧洲工厂SMT整线",
+        "wbs": "2.8 设备发货出库",
+        "gap": "430条物料齐套在库静置22天，已锁海运舱位待2.6解锁U8出库",
+        "due": "11-25",
+        "delay": "+3d",
+        "impact": "占压在库资金 ¥1,604万"
+      },
+      {
+        "owner": "刘主管",
+        "role": "关务物流组",
+        "projId": "p4",
+        "proj": "东南亚工厂贴片机直发增配",
+        "wbs": "2.8 出口报关核销",
+        "gap": "海关报关单已放行，待催代办回传原产地证及提单副本",
+        "due": "11-22",
+        "delay": "+6d",
+        "impact": "影响发货款 ¥192万及确收"
+      },
+      {
+        "owner": "周仓管",
+        "role": "华东渠道仓储组",
+        "projId": "p5",
+        "proj": "消费电子 3D AOI 直发安装",
+        "wbs": "2.5 直发虚拟入库",
+        "gap": "PARMI厂家已直发客户产线，凭签收单同步U8虚拟出入库",
+        "due": "11-26",
+        "delay": "+2d",
+        "impact": "关联采购成本结转 ¥151万"
+      }
+    ],
+    "ledgerTitle": "项目物料齐套、U8 库龄与关务发运执行台账",
+    "ledgerSub": "实时对账 ERP 销售订单与企企ERP同步库存序列号状态",
+    "columns": [
+      "仓库 / 责任人",
+      "关联项目",
+      "物流流向",
+      "U8齐套条数",
+      "在库静置天数",
+      "在库占压成本",
+      "U8出入库与报关状态"
+    ],
+    "rows": [
+      {
+        "projId": "p1",
+        "cells": [
+          {
+            "text": "金山整机仓",
+            "sub": "高翔",
+            "tone": "strong"
+          },
+          {
+            "text": "海川新能源欧洲工厂SMT整线 →",
+            "tone": "accent"
+          },
+          {
+            "text": "自厂配线"
+          },
+          {
+            "text": "430 / 430 条 (100%)"
+          },
+          {
+            "text": "22 天",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "¥1,604.3万",
+            "align": "right",
+            "tone": "strong"
+          },
+          {
+            "text": "已入U8 · 卡2.6待出库报关",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p4",
+        "cells": [
+          {
+            "text": "关务国际组",
+            "sub": "刘主管",
+            "tone": "strong"
+          },
+          {
+            "text": "东南亚工厂贴片机直发增配 →",
+            "tone": "accent"
+          },
+          {
+            "text": "直发出口"
+          },
+          {
+            "text": "18 / 18 条 (100%)"
+          },
+          {
+            "text": "8 天",
+            "align": "right"
+          },
+          {
+            "text": "¥336.0万",
+            "align": "right"
+          },
+          {
+            "text": "报关放行 · 缺原产地证核销",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p5",
+        "cells": [
+          {
+            "text": "渠道虚拟直发仓",
+            "sub": "周仓管",
+            "tone": "strong"
+          },
+          {
+            "text": "消费电子 3D AOI 直发安装 →",
+            "tone": "accent"
+          },
+          {
+            "text": "直发客户"
+          },
+          {
+            "text": "6 / 6 条 (100%)"
+          },
+          {
+            "text": "4 天",
+            "align": "right"
+          },
+          {
+            "text": "¥151.0万",
+            "align": "right"
+          },
+          {
+            "text": "待凭客户签收单补U8虚拟出入库",
+            "tone": "warn"
+          }
+        ]
+      },
+      {
+        "projId": "p7",
+        "cells": [
+          {
+            "text": "金山租赁资产仓",
+            "sub": "钱仓管",
+            "tone": "strong"
+          },
+          {
+            "text": "岭南微电子2条整线租赁 →",
+            "tone": "accent"
+          },
+          {
+            "text": "退租回仓"
+          },
+          {
+            "text": "2台 NPM-W2 主机"
+          },
+          {
+            "text": "待回仓",
+            "align": "right",
+            "tone": "muted"
+          },
+          {
+            "text": "¥365.0万",
+            "align": "right"
+          },
+          {
+            "text": "18天后退场回仓 · 已锁华东车灯调拨",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "projId": "p9",
+        "cells": [
+          {
+            "text": "MRO备件中心仓",
+            "sub": "彭洁",
+            "tone": "strong"
+          },
+          {
+            "text": "连接器科技2026年度备件与MRO →",
+            "tone": "accent"
+          },
+          {
+            "text": "直发客户"
+          },
+          {
+            "text": "84 / 84 条 (100%)"
+          },
+          {
+            "text": "5 天",
+            "align": "right"
+          },
+          {
+            "text": "¥50.8万",
+            "align": "right"
+          },
+          {
+            "text": "U8分批销售出库正常同步",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "finance",
+    "name": "财务中心",
+    "shortRole": "CFO / 财务 BP",
+    "scopeHint": "聚焦货币资金红线、BP提单与U8发货双口径调节、WIP待开票释放及三方逾期催收。",
+    "kpis": [
+      {
+        "label": "货币资金余额",
+        "main": "¥8,420",
+        "unit": "万",
+        "sub": "距 8,000万 安全红线 +420万",
+        "tone": "good",
+        "spark": "wave",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "应收 vs 应付周转",
+        "main": "107 / 43",
+        "unit": "天",
+        "sub": "账期剪刀差 64 天 (预付46%)",
+        "tone": "accent",
+        "spark": "down",
+        "sparkColor": "#6366f1"
+      },
+      {
+        "label": "当月ERP发货确收",
+        "main": "¥8,824",
+        "unit": "万",
+        "sub": "BP提单口径 ¥9,964万 (-1,140万)",
+        "tone": "muted",
+        "spark": "up",
+        "sparkColor": "#10b981"
+      },
+      {
+        "label": "逾期应收总额",
+        "main": "¥4,287",
+        "unit": "万",
+        "sub": "特批转逾期 ¥1,037万 · 待开票 2,150万",
+        "tone": "bad",
+        "spark": "down",
+        "sparkColor": "#8b5cf6"
+      }
+    ],
+    "charts": [
+      {
+        "title": "BP提单管理口径 vs 财务ERP发货口径(U8同步)",
+        "sub": "单位：千万元 · 对齐已提单未出库及七合一滞后入账导致的约 2,958 万利润差",
+        "kind": "paired",
+        "paired": {
+          "maxVal": 75,
+          "legendA": "BP提单口径",
+          "legendB": "财务ERP发货口径",
+          "items": [
+            {
+              "label": "累计营收",
+              "a": 68.3,
+              "b": 64.1,
+              "top": "差4,229万"
+            },
+            {
+              "label": "累计毛利",
+              "a": 22.8,
+              "b": 20.1,
+              "top": "差2,710万"
+            },
+            {
+              "label": "边际利润",
+              "a": 11.7,
+              "b": 8.7,
+              "top": "差2,958万",
+              "warn": true
+            },
+            {
+              "label": "当月确收",
+              "a": 10,
+              "b": 8.8,
+              "top": "差1,140万"
+            }
+          ]
+        }
+      },
+      {
+        "title": "待开票里程碑与逾期应收分布",
+        "sub": "单位：万元 · 对比风控基线与当前卡单/超期沉淀规模",
+        "kind": "paired",
+        "paired": {
+          "maxVal": 1900,
+          "legendA": "风控基线",
+          "legendB": "当前沉淀额",
+          "items": [
+            {
+              "label": "2.7发货款",
+              "a": 1400,
+              "b": 1053,
+              "top": "差整修/报关"
+            },
+            {
+              "label": "2.11终验款",
+              "a": 1100,
+              "b": 885,
+              "top": "差终验签章"
+            },
+            {
+              "label": "逾期30-90d",
+              "a": 900,
+              "b": 1790,
+              "top": "重点督办",
+              "warn": true
+            },
+            {
+              "label": "逾期90d+",
+              "a": 400,
+              "b": 1077,
+              "top": "冻结特批",
+              "warn": true
+            }
+          ]
+        }
+      }
+    ],
+    "todosTitle": "财务中心 · 跨项目里程碑开票与信用风控待办",
+    "todosBadge": "待办 3 项",
+    "todos": [
+      {
+        "owner": "财务专员",
+        "role": "应收开票岗",
+        "projId": "p1",
+        "proj": "海川新能源欧洲工厂SMT整线",
+        "wbs": "2.7 发货款确认",
+        "gap": "预付款已核销，待服务部2.6整修单回写后即刻开具30%发货款发票",
+        "due": "11-25",
+        "delay": "待触发",
+        "impact": "预计回笼现金 ¥861.3万"
+      },
+      {
+        "owner": "周财务BP",
+        "role": "信用风控岗",
+        "projId": "p3",
+        "proj": "华南车规电子SMT整线改造",
+        "wbs": "2.11 终验尾款催收",
+        "gap": "客户旧债逾期94天且含2次无偿增配，已拦截新单特批并督办终验开票",
+        "due": "11-15",
+        "delay": "+13d",
+        "impact": "待收 ¥384万 + 旧债 ¥680万"
+      },
+      {
+        "owner": "陈税务会计",
+        "role": "国际结算岗",
+        "projId": "p4",
+        "proj": "东南亚工厂贴片机直发增配",
+        "wbs": "2.8 外销收入确认",
+        "gap": "跟进海关报关单与外汇水单匹配，完成当月外销收入入账",
+        "due": "11-28",
+        "delay": "待办",
+        "impact": "消除跨期收入差 ¥480万"
+      }
+    ],
+    "ledgerTitle": "逾期应收账款「销售担当 × 中心主管 × 财务」三方协同催收台账",
+    "ledgerSub": "关联历史特殊出货记录与信用额度冻结动作",
+    "columns": [
+      "客户名称 / 分层",
+      "逾期应收款",
+      "逾期天数",
+      "历史特批关联",
+      "销售担当跟进行动",
+      "中心主管介入动作",
+      "财务信用管控状态"
+    ],
+    "rows": [
+      {
+        "projId": "p3",
+        "cells": [
+          {
+            "text": "某华南汽车电子有限公司",
+            "sub": "A类战略",
+            "tone": "strong"
+          },
+          {
+            "text": "¥680.0万",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "94 天",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "3 次特批出货",
+            "tone": "warn"
+          },
+          {
+            "text": "周明 · 连续21天无跟进更新",
+            "tone": "bad"
+          },
+          {
+            "text": "待销售总监约谈客户高层"
+          },
+          {
+            "text": "已发催款函 · 拦截新单特批",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p7",
+        "cells": [
+          {
+            "text": "东莞某智能制造科技",
+            "sub": "B类客户",
+            "tone": "strong"
+          },
+          {
+            "text": "¥245.0万",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "48 天",
+            "align": "right",
+            "tone": "warn"
+          },
+          {
+            "text": "1 次特批出货",
+            "tone": "warn"
+          },
+          {
+            "text": "陈峰 · 11-24已补签验收单"
+          },
+          {
+            "text": "敲定12月分两期兑付"
+          },
+          {
+            "text": "已开具增值税专票跟踪",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "projId": "p6",
+        "cells": [
+          {
+            "text": "昆山某精密贴装电子厂",
+            "sub": "C类客户",
+            "tone": "strong"
+          },
+          {
+            "text": "¥112.5万",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "126 天",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "2 次特批出货",
+            "tone": "warn"
+          },
+          {
+            "text": "赵凯 · 协商退回贴片机抵债"
+          },
+          {
+            "text": "指派PMC与服务部核定残值"
+          },
+          {
+            "text": "已冻结信用额度及出库权限",
+            "tone": "bad"
+          }
+        ]
+      },
+      {
+        "projId": "p8",
+        "cells": [
+          {
+            "text": "华中某新能源控制板厂",
+            "sub": "B类客户",
+            "tone": "strong"
+          },
+          {
+            "text": "¥86.0万",
+            "align": "right",
+            "tone": "bad"
+          },
+          {
+            "text": "35 天",
+            "align": "right",
+            "tone": "warn"
+          },
+          {
+            "text": "0 次",
+            "tone": "muted"
+          },
+          {
+            "text": "吴涛 · 客户财务走付款审批中"
+          },
+          {
+            "text": "正常督办"
+          },
+          {
+            "text": "预计12-08前到账",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  }
+]

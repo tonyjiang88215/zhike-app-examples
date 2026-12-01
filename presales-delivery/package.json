@@ -1,0 +1,25 @@
+{
+  "name": "@77-zhike/built-in-presales-delivery",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "zhike build",
+    "build:fixture": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "preview:build": "node scripts/preview.mjs --build-only"
+  },
+  "devDependencies": {
+    "@77-zhike/app-sdk": "0.2.0-d7b1.20",
+    "@types/react": "19.2.18",
+    "@types/react-dom": "19.2.3",
+    "esbuild": "0.25.12",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "react-reconciler": "0.33.0",
+    "scheduler": "0.27.0",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,31 @@
+import { QuoteBrandLogo } from './QuoteBrandLogo.js';
+import { QuoteModeIcon } from './QuoteModeIcon.js';
+import { formatMoney, type PublicDocument } from '../../domain/quote.js';
+import { presetLabels } from '../../domain/presets.js';
+
+/** 组件只接收对客白名单，不能访问内部备注、Record 或安装身份。 */
+export function CustomerDocument({ document, saved = false }: { document: PublicDocument; saved?: boolean }) {
+  const header = document.header;
+  const recurring = document.lines.some(line => line.kind === 'monthly');
+  const mode = document.mode;
+  const complete = !!header?.company.name.trim() && !!header.customer;
+  return <><div className="document-state" role="status"><span>{saved ? '已保存版本 · 报价预览' : '报价预览 · 草稿未保存'}</span>{!complete && <span>{!header?.company.name.trim() ? '报价方资料待完善' : '客户抬头待完善'}；关联商机并核对资料后可保存。</span>}</div>
+    <article className={`customer-paper mode-${mode ?? 'legacy'}`} aria-label="客户报价件">
+      <div className="paper-top"><div className="paper-brand"><QuoteBrandLogo /><strong>{header?.company.name || '报价方待确认'}</strong></div><span className="paper-mode-label">{mode && <QuoteModeIcon mode={mode} />}{mode ? `${presetLabels[mode]}报价单` : '报价单'}</span></div>
+      <div className="paper-heading"><div><h2>{document.title}</h2><p>客户：{header?.customer?.name ?? '待确认客户'} · 有效期至 {document.validUntil}</p></div><div><span>{recurring ? `${document.months}个月 · 含税全期金额` : '含税报价金额'}</span><strong>{formatMoney(document.total, document.currency)}</strong></div></div>
+      <dl className="paper-meta"><div><dt>报价编号</dt><dd>{header?.number || '保存后生成'}</dd></div><div><dt>出具日期</dt><dd>{header?.issuedAt ? new Date(Date.parse(header.issuedAt) + 8 * 60 * 60 * 1000).toISOString().slice(0, 10) : '保存后记录'}</dd></div><div><dt>报价联系人</dt><dd>{header?.preparedBy.name || '待确认'}{header?.preparedBy.email && ` · ${header.preparedBy.email}`}</dd></div></dl>
+      {document.serviceContract && <section className="paper-scope"><h3>服务合同</h3><p>{document.serviceContract.start} 至 {document.serviceContract.end} · {document.months}个整月</p><p>服务额度：{document.serviceContract.quota}</p><p>超额处理：{document.serviceContract.overage}</p>{document.serviceContract.renewal && <p>续约与退出：{document.serviceContract.renewal}</p>}</section>}
+      {recurring && <dl className="paper-cycle-summary"><div><dt>月度费用（未税）</dt><dd>{formatMoney(document.monthly, document.currency)} / 月</dd></div><div><dt>服务周期</dt><dd>{document.months}个月</dd></div><div><dt>一次性费用（未税）</dt><dd>{formatMoney(document.once, document.currency)}</dd></div></dl>}
+      {mode === 'project' && document.deliverables && <section className="paper-scope"><h3>交付成果</h3><p>{document.deliverables}</p></section>}
+      <table className="public-lines"><thead><tr><th>{mode === 'project' ? '服务范围 / 交付内容' : '产品 / 服务'}</th><th>{mode === 'project' ? '工作量' : '数量'}</th><th className="align-right">{recurring ? '全期净额（未税）' : '净额（未税）'}</th></tr></thead><tbody>{document.lines.map((line, index) => <tr key={index}><td><strong>{line.name}</strong>{line.description && <small>{line.description}</small>}{line.project && <small><strong>{line.project.basis === 'fixed' ? '成果固定价' : line.project.basis === 'effort' ? '人天估算' : '按数量计价'}</strong>{line.project.outcome && <><br />交付：{line.project.outcome}</>}{line.project.acceptance && <><br />验收：{line.project.acceptance}</>}</small>}<small>{line.pricingExplanation}{line.discount !== '0' && ` · 优惠 ${line.discount}%`}</small>{line.kind === 'monthly' && <small>每月净额 {formatMoney(line.net, document.currency)} × {document.months}个月</small>}</td><td>{line.kind === 'monthly' ? `每月数量 ${line.quantity}` : `${line.quantity} ${line.unit}`}</td><td className="align-right">{formatMoney(line.fullTermNet, document.currency)}</td></tr>)}</tbody></table>
+      {document.optionalLines.length > 0 && <section className="paper-optionals"><h3>可选项目 · 未计入报价总额</h3>{document.optionalLines.map((line, index) => <div key={index}><div><strong>{line.name}</strong><p>{line.description}</p><span>{line.quantity} {line.unit} · {line.pricingExplanation}{line.discount !== '0' && ` · 优惠 ${line.discount}%`}</span></div><div className="optional-amount"><strong>{line.fullTermNet ? formatMoney(line.fullTermNet, document.currency) : '未达起订量，价格待确认'}</strong><small>{line.kind === 'monthly' ? `全期加选净额 · ${document.months}个月` : '加选净额（未税）'}</small>{line.kind === 'monthly' && line.net && <small>{formatMoney(line.net, document.currency)} / 月</small>}</div></div>)}</section>}
+      <dl className="paper-totals"><div><dt>未税合同金额</dt><dd>{formatMoney(document.base, document.currency)}</dd></div><div><dt>税额 · 统一税率 {document.taxPercent}%</dt><dd>{formatMoney(document.tax, document.currency)}</dd></div><div><dt>含税总额</dt><dd>{formatMoney(document.total, document.currency)}</dd></div></dl>
+      <section className="paper-payments"><h3>付款安排</h3>{document.billingSchedule.length ? document.billingSchedule.map((period, index) => <div key={period.start}><span>第{index + 1}期 · {period.start} 至 {period.end}{period.once !== '0' && ' · 含一次性费用'}</span><strong>{formatMoney(period.amount, document.currency)}</strong></div>) : document.paymentValid ? document.payments.map((payment, index) => <div key={index}><span>{payment.name} · {payment.percent}%</span><strong>{formatMoney(payment.amount, document.currency)}</strong></div>) : <p>付款安排待修正，当前金额仅供核对，不能正式保存。</p>}</section>
+      <div className="paper-terms"><section><h3>{mode === 'recurring' ? '服务周期与安排' : '交付安排'}</h3><p>{document.delivery || '交付安排待确认。'}</p></section>{document.warranty && <section><h3>{mode === 'recurring' ? '服务支持' : '质保与支持'}</h3><p>{document.warranty}</p></section>}</div>
+      {mode === 'recurring' && document.deliverables && document.deliverables.trim() !== document.serviceContract?.quota.trim() && <section className="paper-scope"><h3>补充交付成果</h3><p>{document.deliverables}</p></section>}
+      {document.acceptance && <section className="paper-scope"><h3>验收与确认</h3><p>{document.acceptance}</p></section>}
+      {document.exclusions && <section className="paper-scope"><h3>不包含的服务与费用</h3><p>{document.exclusions}</p></section>}
+      {document.note && <section className="paper-note"><h3>报价说明</h3><p>{document.note}</p></section>}
+      <footer>{[header?.company.address, header?.company.phone, header?.company.email].filter(Boolean).join(' · ')}</footer>
+    </article></>;
+}

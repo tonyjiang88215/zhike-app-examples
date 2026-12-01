@@ -1,0 +1,8 @@
+#preview{height:100dvh;min-height:0;display:flex;flex-direction:column}
+.preview-bar{flex-shrink:0}
+.preview-conversation-root{display:flex;flex:1;flex-direction:column;min-height:0}
+.preview-chat{flex:1;overflow:auto;font-size:var(--text-sm);line-height:1.7;padding-block:16px;color:var(--muted-foreground)}
+.preview-chat h2{font-size:var(--text-lg);font-weight:var(--font-weight-semibold);color:var(--foreground);margin-bottom:12px}
+.preview-chat p{margin-block:12px}
+.preview-conversation-root textarea{width:100%;resize:none;border:1px solid var(--border);border-radius:var(--radius-md);padding:12px;background:var(--background);color:var(--foreground);font:inherit;line-height:1.6}
+@media(min-width:960px){#preview{height:100dvh}}

@@ -1,0 +1,117 @@
+import { readLocalContact } from './contact-delete.js';
+import { invocationLinks } from './idempotency.js';
+import { listLinkSets, lookupLink } from './zhike-api.js';
+import { connectionContext } from './erp-context.js';
+import { erp } from './erp-api.js';
+import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
+import { ERP_EXTERNAL_OBJECT_TYPE, ERP_EXTERNAL_SYSTEM_CODE } from './erp/external-identity.js';
+import { resolvePersonnel } from './personnel.js';
+import { syncContactLink, syncContactMobile } from './contact-links.js';
+
+// 智客公开字段 Key；与可修改的显示名称分离。
+const FIELDS = {
+  name: 'name', phone: 'phone',
+  email: 'email', owner: 'owner_id',
+  accounts: 'account_ids',
+};
+function identity(id: string) {
+  if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw new Error('contact_reference_invalid');
+  return id;
+}
+async function findPublicContact(localId: string, externalId?: string) {
+  const result = await erp('/v2/list', { objectType: 'PublicContact', firstResult: 0, maxResult: 2, page: true,
+    criteriaStr: externalId ? `id = '${identity(externalId)}'`
+      : `externalObjectId = '${identity(localId)}' and externalObjectType = '${ERP_EXTERNAL_OBJECT_TYPE.contact}'`
+        + ` and externalSystemCode = '${ERP_EXTERNAL_SYSTEM_CODE}'`,
+    fields: ['id', 'mobile', 'externalObjectId', 'externalObjectType', 'externalSystemCode'] });
+  const rows = result.data?.list;
+  if (!Array.isArray(rows) || rows.length > 1) throw new Error('public_contact_lookup_invalid');
+  const row = rows[0];
+  if (row && (typeof row.id !== 'string' || (externalId ? row.id !== externalId
+    : row.externalObjectId !== localId || row.externalObjectType !== ERP_EXTERNAL_OBJECT_TYPE.contact
+      || row.externalSystemCode !== ERP_EXTERNAL_SYSTEM_CODE))) {
+    throw new Error('public_contact_identity_mismatch');
+  }
+  return row ?? null;
+}
+
+export async function syncContact(recordId: string, operation: 'create' | 'mobile' | 'relations', invocationId: string) {
+  const { createLinkSet, createLink } = invocationLinks(invocationId);
+  identity(recordId);
+  console.warn('qiqi_contact_read_started');
+  const record = await readLocalContact(recordId);
+  if (!record) { console.warn('qiqi_contact_skipped', { recordId, reason: 'source_not_found' }); return { ignored: 'source_not_found' }; }
+  const values = record.values;
+  const mobile = values[FIELDS.phone] ?? '';
+  if (typeof mobile !== 'string') throw new Error('contact_mobile_invalid');
+  console.warn('qiqi_contact_read_completed');
+  const context = await connectionContext();
+  const set = await createLinkSet({ key: 'qiqi-contacts', name: '企企联系人映射',
+    localType: { kind: 'record', objectSlug: 'contacts' }, externalSystemKey: 'qiqi-erp',
+    environmentKey: ERP_ENVIRONMENT_KEY, externalTenantId: context.externalTenantId, externalType: 'PublicContact' });
+  if (operation === 'mobile') {
+    // 更新通知不隐式创建或换绑联系人。
+    const link = await lookupLink(set.id, { localId: recordId });
+    if (link.setId !== set.id || link.localId !== recordId) throw new Error('contact_link_mismatch');
+    const result = await syncContactMobile(mobile, {
+      readTarget: async () => {
+        const row = await findPublicContact(recordId, link.externalId);
+        if (!row) throw new Error('linked_contact_unavailable');
+        if (row.mobile != null && typeof row.mobile !== 'string') throw new Error('erp_mobile_invalid');
+        return row.mobile ?? '';
+      },
+      writeTarget: async value => { await erp('/v2/update', { objectType: 'PublicContact', data: { id: identity(link.externalId), mobile: value } }); },
+    });
+    console.warn('qiqi_contact_mobile_result', { recordId, changed: result.changed });
+    return result;
+  }
+  const name = values[FIELDS.name];
+  const owner = values[FIELDS.owner];
+  const accountIds = values[FIELDS.accounts] ?? [];
+  if (typeof name !== 'string' || !name.trim()) throw new Error('contact_name_missing');
+  if (typeof owner !== 'string' || !owner) throw new Error('contact_owner_missing');
+  const mapping = await resolvePersonnel(owner, context.externalTenantId, { listLinkSets, lookupLink });
+  const emails = values[FIELDS.email];
+  const email = Array.isArray(emails) ? emails.find(item => typeof item === 'string' && item.trim()) : emails;
+  const data = { name: name.trim(), mobile, ...(typeof email === 'string' && email.trim() ? { email: email.trim() } : {}),
+    ownerUserId: mapping.externalId, firstDealTime: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10) };
+  const result = await syncContactLink(recordId, context.externalTenantId, async () => {
+    if (!Array.isArray(accountIds) || accountIds.some(id => typeof id !== 'string' || !id)) {
+      throw new Error('contact_customers_invalid');
+    }
+    if (!accountIds.length) return [];
+    const customers = await createLinkSet({ key: 'qiqi-customers', name: '企企客户映射',
+      localType: { kind: 'record', objectSlug: 'accounts' }, externalSystemKey: 'qiqi-erp',
+      environmentKey: ERP_ENVIRONMENT_KEY, externalTenantId: context.externalTenantId, externalType: 'Customer' });
+    const customerIds: string[] = [];
+    for (const localId of new Set(accountIds as string[])) {
+      const link = await lookupLink(customers.id, { localId });
+      if (link.setId !== customers.id || link.localId !== localId) throw new Error('customer_link_mismatch');
+      customerIds.push(identity(link.externalId));
+    }
+    return customerIds;
+  }, {
+    createLinkSet, createLink, lookupLink,
+    findPublicContact: externalId => findPublicContact(recordId, externalId),
+    createPublicContact: async () => {
+      const created = await erp('/v2/add', { objectType: 'PublicContact', data: { ...data,
+        externalObjectId: recordId, externalObjectType: ERP_EXTERNAL_OBJECT_TYPE.contact,
+        externalSystemCode: ERP_EXTERNAL_SYSTEM_CODE } });
+      // 与既有 Customer add 相同的响应合同。
+      return created;
+    },
+    findRelations: async (publicContactId, customerId) => {
+      const result = await erp('/v2/list', { objectType: 'Contact', firstResult: 0, maxResult: 2, page: true,
+        criteriaStr: `objectType = 'Customer' and objectId = '${identity(customerId)}' and publicContactId = '${identity(publicContactId)}'`,
+        fields: ['id', 'objectType', 'objectId', 'publicContactId'] });
+      if (!Array.isArray(result.data?.list)) throw new Error('contact_relations_invalid');
+      return result.data.list;
+    },
+    addRelation: async (publicContactId, customerId) => {
+      await erp('/v2/update', { objectType: 'Customer', data: { id: customerId,
+        contacts: [{ editFlag: 'add', publicContactId, name: data.name, mobile: data.mobile, email: data.email }] } });
+    },
+  });
+  console.warn('qiqi_contact_link_readback', { recordId, ...result });
+  return result;
+}

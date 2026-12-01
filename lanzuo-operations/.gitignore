@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.zhike/
+.preview/
+.env
+.env.*
+!.env.example

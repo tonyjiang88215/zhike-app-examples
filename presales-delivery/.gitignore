@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.preview/
+.preview-document-edit/
+.preview-pdf/
+.preview-sources/
+.preview-source-reuse/
+.zhike/
+.preview-presales/
+.preview-presales-bound/
+.preview-presales-bound-v2/

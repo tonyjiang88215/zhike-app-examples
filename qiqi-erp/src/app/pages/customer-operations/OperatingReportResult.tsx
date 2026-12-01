@@ -1,0 +1,42 @@
+import React,{useState} from 'react';
+import {NativeDOM,type ToolResultView} from '@77-zhike/app-sdk/ui';
+import {Destinations} from '@77-zhike/app-sdk/client';
+import {Button,Icon,Link} from '../../native-ui.js';
+import {reportTitles,type OperatingReport} from '../../../shared/operating-report.js';
+import {isDeliveredOperatingReport} from '../../../shared/operating-report-quality.js';
+import type {DiagnosisFinding} from '../../../shared/operating-diagnosis.js';
+import {OperatingEvidenceSource} from './OperatingDiagnosisResult.js';
+import {ReportChartView,ReportDataTable,ReportCalculationTable} from './OperatingReportTools.js';
+import baseStyles from './manager-base.css?inline';
+import hoverStyles from '../../workbench-ui.css?inline';
+import evidenceStyles from './operating-ai.css?inline';
+import styles from './operating-report.css?inline';
+const fmt=(v:number|undefined)=>v===undefined?'未提供':new Intl.NumberFormat('zh-CN',{maximumFractionDigits:2}).format(v);
+const dateLabel=(value:string)=>{const d=new Date(value);return Number.isNaN(d.getTime())?value:new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(d);};
+function Finding({finding,report,ask}:{finding:DiagnosisFinding;report:OperatingReport;ask?:(text:string,findingId:string)=>void}){
+ const candidate=report.diagnosis.candidates.find(c=>c.id===finding.candidateId),sourceIds=new Set([...finding.quotes,...finding.counterQuotes].map(q=>q.sourceId));
+ return <section className="or-investigation"><header><h3>{finding.name}</h3><span className="or-verdict">{finding.verdict==='supported'?'业务条件有原文支持':finding.verdict==='refuted'?'本次解释受到反证':'业务原因尚未证实'}</span></header><p className="or-fact">{finding.fact}</p><p>{finding.claim}</p><details><summary>查看核实问题与相反证据</summary><dl className="or-method"><dt>核实问题</dt><dd>{finding.question}</dd><dt>支持条件</dt><dd>{finding.supportTest}</dd><dt>反证条件</dt><dd>{finding.refuteTest}</dd></dl>{[...finding.quotes.map(q=>({...q,counter:false})),...finding.counterQuotes.map(q=>({...q,counter:true}))].map((q,i)=><blockquote key={i}><p>{q.counter?'相反证据：':''}“{q.quote}”</p><span className="or-citation">{report.diagnosis.sources.find(s=>s.id===q.sourceId)?.label}</span></blockquote>)}{report.diagnosis.sources.filter(s=>sourceIds.has(s.id)).map(s=><OperatingEvidenceSource key={s.id} source={s} accountId={s.anchorId===candidate?.objectId&&candidate?.kind==='customer'?candidate.objectId:candidate?.accountId}/>)}</details><p className="or-limit"><strong>判断边界</strong>{finding.limit}</p><p><strong>待核实事项</strong>{finding.nextAction}</p>{ask&&<Button variant="link" onClick={()=>ask(`继续核对${finding.name}：${finding.nextAction}`,finding.candidateId)}>继续调查<Icon name="arrow-right"/></Button>}</section>;
+}
+
+function Basis({ids,report,label='查看分析依据'}:{ids:string[];report:OperatingReport;label?:string}){
+ return <details className="or-references"><summary>{label}</summary><div className="or-basis">{ids.map(id=>{const figure=report.packet.figures.find(f=>f.id===id),key=id.slice(6),table=Object.values(report.packet.tables).find(t=>t.id===id),finding=report.diagnosis.findings.find(f=>`finding:${f.candidateId}`===id),research=report.research?.find(r=>r.id===id);return <div key={id}>{figure?<><strong>{figure.label} · {fmt(figure.value??figure.knownSubtotal)} {figure.unit}{figure.value===undefined?'（已知小计）':''}</strong><p>{figure.formula} · {figure.knownCount}项已知，{figure.missingCount}项缺失。</p></>:table?<><strong>{table.title} · {table.totalRows??table.rows.length}项</strong><p>{table.available?'本次获权范围完整分页读取。':'本范围暂无独立可核验的口径。'}{table.notes.join('；')}</p></>:finding?<><strong>{finding.name}</strong><p>{finding.claim} {finding.limit}</p></>:research?<><strong>{research.title}</strong><p>{research.notes.join('；')}</p>{research.subjectObject&&research.subjectId&&<Link destination={Destinations.record({object:research.subjectObject,recordId:research.subjectId})}>查看对应{research.subjectObject==='accounts'?'客户':'商机'}记录<Icon name="arrow-up-right"/></Link>}{research.items.map((item,i)=><div key={i}><strong>{item.title}{item.date?` · ${dateLabel(item.date)}`:''}</strong>{item.text&&<p>{item.text}</p>}{item.objectSlug&&item.recordId&&<Link destination={Destinations.record({object:item.objectSlug,recordId:item.recordId})}>查看原始记录<Icon name="arrow-up-right"/></Link>}</div>)}</>:<p>{key}</p>}</div>;})}</div></details>;
+}
+export function OperatingReportView({report,ask}:{report:OperatingReport;ask?:(text:string,findingId:string)=>void}){
+ const [selected,setSelected]=useState<Record<string,string>>({});
+ if(!isDeliveredOperatingReport(report))return <ReportQualityNotice/>;
+ return <NativeDOM label="经营分析报告正文" styles={baseStyles+hoverStyles+evidenceStyles+styles}><article className="or-report">
+ <header className="or-title"><p>经营分析 · {report.packet.scope}</p><h1>{report.packet.projectId?'项目经营分析报告':'客户经营分析报告'}</h1><p>观察日 {report.packet.asOfDate}{report.packet.capturedAt?` · 项目报表读取 ${dateLabel(report.packet.capturedAt)}（北京时间）`:''}</p></header>
+ <section className="or-summary"><div className="or-eyebrow">核心判断</div><h2>{report.headline}</h2><p>{report.summary}</p><ul className="or-judgments">{report.judgments.map((j,i)=><li key={i}><strong>{j.label}</strong><p>{j.analysis}</p><Basis ids={j.basisIds} report={report}/></li>)}</ul><Basis ids={report.basisIds} report={report} label="查看摘要依据"/></section>
+ {report.sections.map(section=><section key={section.key} className="or-section"><header><div><div className="or-eyebrow">{reportTitles[section.key]}</div><h2>{section.title}</h2></div></header>{section.blocks.map((block,i)=>{
+ if(block.kind==='paragraph')return <p key={i}>{block.text}</p>;
+ if(block.kind==='callout')return <aside className="or-analysis-note" key={i}><strong>{block.title}</strong><p>{block.text}</p></aside>;
+ if(block.kind==='chart'){const chart=report.packet.charts.find(c=>`chart:${c.id}`===block.refId),hasTable=section.blocks.some(b=>b.kind==='table'&&b.refId===`table:${section.key}`);return chart?<ReportChartView key={i} chart={chart} selected={selected[section.key]} select={hasTable?id=>setSelected(s=>({...s,[section.key]:id})):undefined}/>:null;}
+ if(block.refId==='table:calculations')return <ReportCalculationTable key={i} figures={report.packet.figures} reportId={report.reportId}/>;
+ const table=Object.values(report.packet.tables).find(t=>t.id===block.refId);return table?<ReportDataTable key={i} table={table} reportId={report.reportId} selected={selected[section.key]} clear={()=>setSelected(s=>{const copy={...s};delete copy[section.key];return copy;})}/>:null;
+ })}<Basis ids={section.basisIds} report={report}/></section>)}
+ <section className="or-section"><div className="or-eyebrow">决策建议</div><h2>需要评审的经营事项</h2>{report.decisions.map((d,i)=><section className="or-decision" key={i}><h3>{i+1}. {d.issue}</h3><p><strong>先核对：</strong>{d.review}</p><div className="or-decision-options">{d.options.map((o,j)=><div key={j}><strong>{o.condition}</strong><p>{o.choice}</p><small>复核证据 · {o.evidence}</small></div>)}</div><Basis ids={d.basisIds} report={report}/></section>)}</section>
+ <section className="or-section"><div className="or-eyebrow">分析依据</div><h2>数据口径与调查记录</h2><p>本报告基于当时可读范围与来源。数据结构、业务事实摘要和原始记录分别保留；未取得充分证据的原因不作为已确认结论。</p><details><summary>数据范围、计算与缺项</summary>{report.packet.notes.map((n,i)=><p key={i}>{n}</p>)}<Basis ids={report.packet.figures.map(f=>f.id)} report={report} label="计算口径"/></details>{report.research?.length?<details><summary>下钻记录与业务事实 · {report.research.length}次读取</summary>{report.research.map(r=><Basis key={r.id} ids={[r.id]} report={report} label={r.title}/>)}</details>:null}{report.diagnosis.findings.map(f=><Finding key={f.candidateId} finding={f} report={report} ask={ask}/>)}<p className="or-tool-meta">报告形成于 {dateLabel(report.createdAt)}（北京时间） · 历史报告不代表当前状态</p></section>
+ </article></NativeDOM>;
+}
+export function ReportQualityNotice(){return <NativeDOM label="报告未通过完整性校验" styles={styles}><article className="or-report"><h2>本次结果未通过报告完整性校验</h2><p>正文包含占位内容或尚未展开完整分析，不能作为经营分析报告使用。请基于当前数据重新分析；原始对话记录仍保留。</p></article></NativeDOM>;}
+export function OperatingReportResult({result}:ToolResultView){if(!result||typeof result!=='object'||Array.isArray(result)||result.type!=='operating-report-v1'||result.phase!=='complete')return null;return isDeliveredOperatingReport(result)?<OperatingReportView report={result}/>:<ReportQualityNotice/>;}

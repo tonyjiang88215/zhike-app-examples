@@ -1,0 +1,319 @@
+/* 智联 7 大角色差异化研判报告样式（按角色切换主题强调色与专属模块形态，零外链） */
+.lz-memo {
+  --mm-bg: #f6f7fb;
+  --mm-card: #ffffff;
+  --mm-subtle: #f8f9fc;
+  --mm-line: #e6eaf2;
+  --mm-text: #0f172a;
+  --mm-body: #334155;
+  --mm-muted: #64748b;
+  --mm-role: #4f46e5;
+  --mm-role-bg: #eef2ff;
+  --mm-indigo: #4f46e5;
+  --mm-indigo-bg: #eef2ff;
+  --mm-teal: #0d9488;
+  --mm-teal-bg: #f0fdfa;
+  --mm-coral: #e11d48;
+  --mm-coral-bg: #fff1f2;
+  --mm-amber: #b45309;
+  --mm-amber-bg: #fffbeb;
+
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--mm-bg);
+  color: var(--mm-text);
+  font: 13.5px/1.6 -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+  container-type: inline-size;
+  container-name: lz-memo;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.lz-memo.accent-teal { --mm-role: #0d9488; --mm-role-bg: #f0fdfa; }
+.lz-memo.accent-violet { --mm-role: #7c3aed; --mm-role-bg: #f5f3ff; }
+.lz-memo.accent-emerald { --mm-role: #059669; --mm-role-bg: #ecfdf5; }
+.lz-memo.accent-amber { --mm-role: #d97706; --mm-role-bg: #fffbeb; }
+.lz-memo.accent-sky { --mm-role: #0284c7; --mm-role-bg: #f0f9ff; }
+.lz-memo.accent-rose { --mm-role: #be123c; --mm-role-bg: #fff1f2; }
+
+:host([data-native-color-scheme="dark"]) .lz-memo {
+  --mm-bg: #0b1120;
+  --mm-card: #111827;
+  --mm-subtle: #172033;
+  --mm-line: #243247;
+  --mm-text: #f8fafc;
+  --mm-body: #cbd5e1;
+  --mm-muted: #94a3b8;
+  --mm-role-bg: rgba(99, 102, 241, 0.18);
+  --mm-indigo: #818cf8;
+  --mm-indigo-bg: rgba(99, 102, 241, 0.16);
+  --mm-teal: #2dd4bf;
+  --mm-teal-bg: rgba(20, 184, 166, 0.14);
+  --mm-coral: #fb7185;
+  --mm-coral-bg: rgba(244, 63, 94, 0.14);
+  --mm-amber: #fbbf24;
+  --mm-amber-bg: rgba(245, 158, 11, 0.14);
+}
+
+.lz-memo * { box-sizing: border-box; }
+.lz-memo h1, .lz-memo h2, .lz-memo h3, .lz-memo p { margin: 0; }
+.mm-num { font-variant-numeric: tabular-nums; }
+
+.mm-card {
+  background: var(--mm-card);
+  border: 1px solid var(--mm-line);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.02);
+}
+
+/* 顶部角色身份与专属分析目标横条 */
+.mm-goal-bar {
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--mm-role-bg);
+  border: 1px solid var(--mm-line);
+  border-left: 4px solid var(--mm-role);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.mm-role-tag {
+  font-weight: 700;
+  color: var(--mm-role);
+}
+.mm-goal-text {
+  color: var(--mm-body);
+  font-weight: 500;
+}
+
+.mm-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2.5px 9px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--mm-subtle);
+  color: var(--mm-muted);
+  white-space: nowrap;
+}
+.mm-pill.role { background: var(--mm-role-bg); color: var(--mm-role); }
+.mm-pill.indigo { background: var(--mm-indigo-bg); color: var(--mm-indigo); }
+.mm-pill.teal { background: var(--mm-teal-bg); color: var(--mm-teal); }
+.mm-pill.coral { background: var(--mm-coral-bg); color: var(--mm-coral); }
+.mm-pill.amber { background: var(--mm-amber-bg); color: var(--mm-amber); }
+
+/* 1. 顶部总定性判断 + 角色改善目标卡 */
+.mm-hero {
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.9fr);
+  gap: 22px;
+  align-items: center;
+}
+.mm-hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 9px; }
+.mm-verdict-h1 {
+  font-size: 19.5px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--mm-text);
+  margin-bottom: 9px;
+}
+.mm-verdict-sub {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--mm-body);
+}
+
+.mm-roi-box {
+  padding: 15px 18px;
+  border-radius: 12px;
+  background: var(--mm-subtle);
+  border: 1px solid var(--mm-line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mm-roi-title { font-size: 12px; font-weight: 700; color: var(--mm-role); }
+.mm-roi-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed var(--mm-line);
+  font-size: 12.5px;
+  color: var(--mm-body);
+}
+.mm-roi-row:last-child { padding-bottom: 0; border-bottom: 0; }
+.mm-roi-val { font-size: 14.5px; font-weight: 750; white-space: nowrap; }
+.mm-roi-val.indigo { color: var(--mm-indigo); }
+.mm-roi-val.teal { color: var(--mm-teal); }
+.mm-roi-val.coral { color: var(--mm-coral); }
+
+/* 2. 角色核心诊断结论卡 */
+.mm-sec-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mm-muted);
+}
+.mm-findings { display: flex; flex-direction: column; gap: 11px; }
+.mm-finding-card {
+  padding: 17px 22px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 265px;
+  gap: 20px;
+  align-items: center;
+}
+.mm-finding-top { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 6px; }
+.mm-finding-h3 {
+  font-size: 15.8px;
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--mm-text);
+  margin-bottom: 8px;
+}
+.mm-chain-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.mm-chain-node {
+  padding: 2.5px 9px;
+  border-radius: 6px;
+  background: var(--mm-subtle);
+  border: 1px solid var(--mm-line);
+  font-size: 11.8px;
+  color: var(--mm-body);
+}
+.mm-chain-sep { font-size: 12px; font-weight: 700; color: var(--mm-role); }
+.mm-finding-body { font-size: 13px; line-height: 1.6; color: var(--mm-muted); }
+
+.mm-rx-box {
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: var(--mm-role-bg);
+  border: 1px solid var(--mm-line);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+.mm-rx-cap { font-size: 11.5px; font-weight: 700; color: var(--mm-role); }
+.mm-rx-text { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--mm-text); }
+
+/* 3. 三种角色专属特色模块（方案比选 / 红黑标杆反差 / 三账剥离与差额调节） */
+.mm-sig { padding: 18px 22px; }
+.mm-sig-head { margin-bottom: 12px; }
+.mm-sig-title { font-size: 15px; font-weight: 700; color: var(--mm-text); }
+.mm-sig-sub { font-size: 12px; color: var(--mm-muted); margin-top: 2px; }
+
+.mm-vs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.mm-opt {
+  padding: 14px 16px;
+  border-radius: 11px;
+  border: 1px solid var(--mm-line);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.mm-opt.old { background: var(--mm-subtle); }
+.mm-opt.good-bench {
+  background: var(--mm-teal-bg);
+  border-color: rgba(13, 148, 136, 0.28);
+}
+.mm-opt.bad-bench {
+  background: var(--mm-coral-bg);
+  border-color: rgba(225, 29, 72, 0.25);
+}
+.mm-opt-title { font-size: 14px; font-weight: 700; color: var(--mm-text); margin-top: 2px; }
+.mm-opt-metric { font-size: 13px; font-weight: 700; }
+.mm-opt.old .mm-opt-metric, .mm-opt.bad-bench .mm-opt-metric { color: var(--mm-coral); }
+.mm-opt.good-bench .mm-opt-metric { color: var(--mm-teal); }
+.mm-opt-note { font-size: 12px; color: var(--mm-muted); line-height: 1.5; }
+.mm-vs-badge {
+  align-self: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--mm-subtle);
+  border: 1px solid var(--mm-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--mm-muted);
+}
+
+/* 第三种形态：三账剥离 / 业财差额调节条 */
+.mm-rec-list { display: flex; flex-direction: column; gap: 8px; }
+.mm-rec-row {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--mm-subtle);
+  border: 1px solid var(--mm-line);
+  display: grid;
+  grid-template-columns: 230px 150px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.mm-rec-step { font-size: 12.8px; font-weight: 700; color: var(--mm-text); }
+.mm-rec-amt { font-size: 14px; font-weight: 750; }
+.mm-rec-amt.indigo { color: var(--mm-indigo); }
+.mm-rec-amt.teal { color: var(--mm-teal); }
+.mm-rec-amt.coral { color: var(--mm-coral); }
+.mm-rec-amt.amber { color: var(--mm-amber); }
+.mm-rec-detail { font-size: 12.2px; color: var(--mm-muted); line-height: 1.45; }
+
+/* 4. 角色专属执行清单 */
+.mm-decisions { overflow: hidden; }
+.mm-dec-head {
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--mm-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mm-table-wrap { overflow-x: auto; width: 100%; }
+.mm-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.mm-table th {
+  padding: 9px 20px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mm-muted);
+  background: var(--mm-subtle);
+  border-bottom: 1px solid var(--mm-line);
+  white-space: nowrap;
+}
+.mm-table td {
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--mm-line);
+  vertical-align: middle;
+}
+.mm-table tr:last-child td { border-bottom: 0; }
+
+@container lz-memo (max-width: 780px) {
+  .mm-hero, .mm-finding-card, .mm-vs-grid, .mm-rec-row { grid-template-columns: 1fr; }
+  .mm-vs-badge { display: none; }
+}
