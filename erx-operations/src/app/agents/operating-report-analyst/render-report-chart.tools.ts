@@ -1,0 +1,9 @@
+import type {JsonValue} from '@77-zhike/app-sdk';
+import {defineTool} from '@77-zhike/app-sdk/server';
+import {renderReportChart} from '../../../server/operating-report.js';
+export default defineTool({key:'render-report-chart',name:"呈现分析图表",
+ description:"按报告的论证需要，把当前获权计算结果呈现为Chart工具结果。sourceId仅可选availableVisuals里的图表：profit-pools/profit-contribution/collection-distribution/delivery-distribution。返回refId可嵌入报告段落；不要为每章机械生成图。每次用最新reportId；数据变更或失权不可返回旧结果。",
+ inputSchema:{"type":"object","additionalProperties":false,"properties":{"reportId":{"type":"string","maxLength":36},"sourceId":{"type":"string","maxLength":180}},"required":["reportId","sourceId"]},
+ outputSchema:{"type":"object","additionalProperties":false,"properties":{"type":{"type":"string","const":"operating-report-chart-v1"},"reportId":{"type":"string","maxLength":36},"refId":{"type":"string","maxLength":180},"scope":{"type":"string","maxLength":300},"asOfDate":{"type":"string","maxLength":30},"capturedAt":{"type":"string","maxLength":100},"chart":{"type":"object","additionalProperties":false,"properties":{"id":{"type":"string","maxLength":180},"section":{"type":"string","maxLength":40},"title":{"type":"string","maxLength":180},"caption":{"type":"string","maxLength":1200},"unit":{"type":"string","maxLength":100},"labels":{"type":"array","maxItems":8,"items":{"type":"string","maxLength":300}},"values":{"type":"array","maxItems":8,"items":{"type":"number"}},"rowIds":{"type":"array","maxItems":8,"items":{"type":"string","maxLength":300}}},"required":["id","section","title","caption","unit","labels","values"]}},"required":["type","reportId","refId","scope","asOfDate","chart"]},
+ toolRenderer:{key:'operating-analysis-chart',showByDefault:false,dedupeBy:'refId'},clientResult:'none',async execute(input:JsonValue){return renderReportChart(input);},
+});
