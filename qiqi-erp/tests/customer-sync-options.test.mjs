@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { parseGraphqlListQuery } from './helpers/graphql-mock.mjs';
 
 const bundled = await build({ entryPoints: ['src/server/erp/customer-sync-options.ts'], bundle: true, write: false,
   platform: 'node', format: 'esm', plugins: [{ name: 'ports', setup(plugin) {
     plugin.onResolve({ filter: /@77-zhike\/app-sdk\/server$/ }, () => ({ path: 'sdk', namespace: 'fixture' }));
     plugin.onResolve({ filter: /erp-api\.js$/ }, () => ({ path: 'erp', namespace: 'fixture' }));
-    plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ contents: args.path === 'sdk'
-      ? `export const requireWorkspaceAdmin = () => globalThis.customerSyncOptionsTest.admin();`
-      : `export const erp = (...args) => globalThis.customerSyncOptionsTest.erp(...args);` }));
+    plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ resolveDir: process.cwd(), contents: args.path === 'sdk'
+      ? `export { compileQiqiErpSelection, queryQiqiErpList } from './tests/helpers/runtime-sdk.mjs'; export const requireWorkspaceAdmin = () => globalThis.customerSyncOptionsTest.admin();`
+      : `export const getWorkspaceErp = () => ({ graphql: body => globalThis.customerSyncOptionsTest.graphql(body) });` }));
   } }] });
 const { readCustomerCategoryOptions } = await import(
   `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
@@ -17,9 +18,10 @@ function fixture() {
   const requests = [];
   globalThis.customerSyncOptionsTest = {
     admin: async () => {},
-    erp: async (path, payload) => {
-      requests.push({ path, payload });
-      return { data: { list: [{ id: 'category-1', code: 'A001', name: '标准客户', isDisabled: false }] } };
+    graphql: async body => {
+      const payload = parseGraphqlListQuery(body);
+      requests.push(payload);
+      return { rows: [{ id: 'category-1', code: 'A001', name: '标准客户', isDisabled: false }] };
     },
   };
   return requests;
@@ -30,10 +32,10 @@ test('客户分类只从企企 CustomerCategory 标准对象读取', async () =>
   try {
     const value = await readCustomerCategoryOptions({ query: " 标'准 " });
     assert.deepEqual(value.items, [{ value: 'A001', label: '标准客户（A001）' }]);
-    assert.equal(requests[0].path, '/v2/list');
-    assert.equal(requests[0].payload.objectType, 'CustomerCategory');
-    assert.equal(requests[0].payload.criteriaStr,
-      "(name like '%标''准%' or code like '%标''准%') and isDisabled != true");
+    assert.equal(requests[0].objectType, 'CustomerCategory');
+    assert.equal(requests[0].criteriaStr,
+      '(name like :searchPattern or code like :searchPattern) and isDisabled != true');
+    assert.equal(requests[0].variables.searchPattern, "%标'准%");
   } finally { delete globalThis.customerSyncOptionsTest; }
 });
 

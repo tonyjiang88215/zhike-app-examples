@@ -62,4 +62,10 @@ export async function routeOpenApi(url, init = {}) {
 }
 
 export const ZHIKE_CURRENT_USER_TOKEN = 'test-current-user-token';
-export { defineTool } from '../../../../developer-tools/packages/app-sdk/src/server/agents/index.js';
+export {
+  compileQiqiErpSelection,
+  createQiqiErpClient,
+  queryQiqiErpList,
+  summarizeQiqiErpError,
+} from '../../../../TruthLoop/developer-tools/packages/app-sdk/src/server/qiqi-erp.js';
+export { defineTool } from '../../../../TruthLoop/developer-tools/packages/app-sdk/src/server/agents/index.js';

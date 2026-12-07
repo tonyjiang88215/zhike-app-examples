@@ -4,9 +4,10 @@ import { forwardDate } from '../customer-forward.js';
 import { amount, inputObject, owned, reader, rootProject, source, text, type ProjectRead } from './read.js';
 import type { ProjectFinance, ProjectFinanceEntry } from '../../shared/project-workbench.js';
 
+const ACTIVE_STATUSES = ['BillStatus.effective', 'BillStatus.closed'];
 const currency = { fieldName: 'currency', fields: ['code'] };
 const parent = (fieldName: string) => ({ fieldName, fields: ['id', 'code', 'billStatus', 'businessDate', currency] });
-const active = (field: string) => `(${field}billStatus = 'BillStatus.effective' or ${field}billStatus = 'BillStatus.closed')`;
+const active = (field: string) => `${field}billStatus in :activeStatuses`;
 function currencyCode(value: unknown): string { const code = text(financialRow(value).code, 10).toUpperCase().replace(/^RMB$/, 'CNY'); if (!/^[A-Z]{3}$/.test(code)) throw new Error('project_currency_missing'); return code; }
 /** 各费用来源保留明细，避免分摊、报销和付款之间重复合计。 */
 export async function readProjectFinance(input: unknown, sharedRead?: ProjectRead): Promise<ProjectFinance> {
@@ -27,7 +28,12 @@ export async function readProjectFinance(input: unknown, sharedRead?: ProjectRea
   // 以三路为一批，给 Runner 身份与其他 capability 保留并发余量。
   for (let start = 0; start < definitions.length; start += 3) await Promise.all(definitions.slice(start, start + 3).map(async d => {
     sources[d.key] = await source(async () => {
-      const rows = await read(d.type, ['id', 'projectId', d.field, ...(['labor', 'receipt'].includes(d.key) ? [] : [currency]), ...(d.parent ? [parent(d.parent)] : ['billStatus']), ...d.fields], `projectId = '${projectId}' and ${active(d.parent ? `${d.parent}.` : '')}`);
+      const rows = await read(
+        d.type,
+        ['id', 'projectId', d.field, ...(['labor', 'receipt'].includes(d.key) ? [] : [currency]), ...(d.parent ? [parent(d.parent)] : ['billStatus']), ...d.fields],
+        `projectId = :projectId and ${active(d.parent ? `${d.parent}.` : '')}`,
+        { projectId, activeStatuses: ACTIVE_STATUSES },
+      );
       return rows.map(row => {
         owned(row, projectId);
         const document = d.parent ? financialRow(row[d.parent]) : row, id = financialId(row.id), documentId = financialId(document.id);

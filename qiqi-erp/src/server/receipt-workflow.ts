@@ -1,4 +1,5 @@
 import { createWorkspaceMemberErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { connectionContext } from './erp-context.js';
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
 import { findCustomerSet } from './customer-mapping.js';
@@ -28,8 +29,7 @@ function currency(value: unknown) {
   if (typeof item.code !== 'string' || !item.code) throw new Error('receipt_workflow_currency_invalid');
   return { id: item.id, code: item.code };
 }
-function exact(result: unknown, id: string, kind: string) {
-  const rows = row(row(result).data).list;
+function exact(rows: unknown, id: string, kind: string) {
   if (!Array.isArray(rows) || rows.length !== 1 || row(rows[0]).id !== id) {
     throw new Error(`receipt_workflow_${kind}_unavailable`);
   }
@@ -63,8 +63,16 @@ export async function readReceiptContractStatus(config: {
   if (link.localId !== config.accountId || link.setId !== set.id) throw new Error('receipt_workflow_customer_mapping_invalid');
   const client = await createWorkspaceMemberErp(owner);
   if (client.externalTenantId !== tenant) throw new Error('receipt_workflow_tenant_mismatch');
-  const receipt = exact(await client.erp('/v2/list', { objectType: 'Receipt', fields: RECEIPT_WORKFLOW_FIELDS,
-    criteriaStr: `id = '${config.receiptId}'`, firstResult: 0, maxResult: 2, page: true }), config.receiptId, 'receipt');
+  const { list: receiptRows } = await queryErpList(client.erp, {
+    objectType: 'Receipt',
+    fields: RECEIPT_WORKFLOW_FIELDS,
+    criteriaStr: 'id = :receiptId',
+    variables: { receiptId: config.receiptId },
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
+  const receipt = exact(receiptRows, config.receiptId, 'receipt');
   // 延迟回调可能对应已撤回的单据；不读取合同，也不产生财务提醒。
   if (receipt.billStatus !== 'BillStatus.effective') return notApplicable();
   if (receipt.settleObjectType !== 'Customer' || receipt.settleObjectId !== link.externalId) {
@@ -79,8 +87,16 @@ export async function readReceiptContractStatus(config: {
   if (receiptAmount <= 0 || items.reduce((sum, item) => sum + cents(row(item).originAmount), 0) !== receiptAmount) {
     throw new Error('receipt_workflow_amount_invalid');
   }
-  const contract = exact(await client.erp('/v2/list', { objectType: 'ArContract', fields: CONTRACT_WORKFLOW_FIELDS,
-    criteriaStr: `id = '${config.contractId}'`, firstResult: 0, maxResult: 2, page: true }), config.contractId, 'contract');
+  const { list: contractRows } = await queryErpList(client.erp, {
+    objectType: 'ArContract',
+    fields: CONTRACT_WORKFLOW_FIELDS,
+    criteriaStr: 'id = :contractId',
+    variables: { contractId: config.contractId },
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
+  const contract = exact(contractRows, config.contractId, 'contract');
   if (contract.customerId !== link.externalId) throw new Error('receipt_workflow_customer_mismatch');
   if (!['BillStatus.effective', 'BillStatus.closed'].includes(String(contract.billStatus))) return notApplicable();
   const unit = currency(contract.currency);

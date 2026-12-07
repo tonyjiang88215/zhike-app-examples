@@ -4,6 +4,8 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { ZHIKE_OPEN_API_BASE } from '../src/server/platform-endpoints.ts';
 
+import { gqlListResult, v1Ok } from './helpers/graphql-mock.mjs';
+
 const OPEN_API_PATH = new URL(ZHIKE_OPEN_API_BASE).pathname;
 
 const bundled = await build({
@@ -88,14 +90,14 @@ test('关闭同步只删除本 App 的两端订阅，保留客户对应关系', 
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const path = new URL(String(url)).pathname;
-    if (path === '/v2/list') {
+    if (path === '/erx/api/v1/graphql') {
       const rows = erpPresent ? [{ id: 'erp-webhook', callbackUrl, verifyToken: 'verify' }] : [];
-      return Response.json({ json: JSON.stringify({ data: { list: rows, page: { count: rows.length } }, errors: [] }) });
+      return v1Ok(gqlListResult(rows));
     }
-    if (path === '/v2/delete') {
+    if (path === '/erx/api/v1/objects/WebHookDef/erp-webhook' && init.method === 'DELETE') {
       erpPresent = false;
       deleted.push('erp-webhook');
-      return Response.json({ json: JSON.stringify({ success: true }) });
+      return v1Ok({ id: 'erp-webhook' });
     }
     if (path === `${OPEN_API_PATH}/webhooks` && !init.method) {
       return Response.json({ items: [{ id: 'platform-webhook', targetUrl: 'https://test-integration-clm.77hub.com/…',

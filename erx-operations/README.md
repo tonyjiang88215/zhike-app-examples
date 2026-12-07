@@ -2,9 +2,9 @@
 
 这是面向**纯 ERX 平台基线**（无本地 CRM `Account` / `Opportunity` / `Contact` / `Note` / `Activity` 对象、无跨库 `LinkSet` 客户映射、**零配置开箱即用**）的系统级内置应用标准示例，与原有的 CRM+ERP 协同示例 `built-in-apps/qiqi-erp` 并存对照。
 
-应用自身**零运行时依赖（`dependencies` 为空）、零设置页门槛（直接采用企企标准预置项目利润方案 `EXNMX562C4600CJ`）**，通过 `@77-zhike/app-sdk/server` 内置的平台级企企 ERP 原语完成免 `target` 换票、双层 JSON 信封请求与单据免登直跳：
+应用自身**零运行时依赖（`dependencies` 为空）、零设置页门槛（直接采用企企标准预置项目利润方案 `EXNMX562C4600CJ`）**，通过 `@77-zhike/app-sdk/server` 内置的平台级企企 ERP `/erx/api/v1` 原语完成免 `target` 换票、单层 JSON 信封请求与单据免登直跳：
 
-- `getQiqiErpSession()` / `requestQiqiErp(path, payload)`：按当前登录成员身份换取绑定 `erx-openapi-client` 受众的短期个人 Bearer Token 及同源 `{ externalTenantId, externalUserId, apiOrigin }`，同一次调用内自动合并并发换票，跨调用不驻留令牌，应用层无需声明 `target`、无需硬编码环境域名、无需拷贝本地 OpenAPI 子包。
+- `getQiqiErpSession()` / `createQiqiErpClient()`：按当前登录成员身份换取绑定 `urn:q7link:erx:api`（`erx:api`）受众的短期个人 Bearer Token 及同源 `{ externalTenantId, externalUserId, apiOrigin }`，并通过原生 `/erx/api/v1/*` 客户端方法（`graphql`、`queryReport`、`getObject`、`createObject` 等）发起参数化请求，同一次调用内自动合并并发换票，跨调用不驻留令牌，应用层无需声明 `target`、无需硬编码环境域名、无需拷贝本地 OpenAPI 子包。
 - `createQiqiErpLaunchUrl({ objectType, objectId })`：按单据类型与 ID 实时换取一次性短期免登跳转链接（支持 `Customer`、`ArContract`、`Project`、`Reimburse`、`Receipt`、`Timesheet`）。
 
 ## 核心场景与模块

@@ -17,7 +17,6 @@ const directory = await mkdtemp(join(tmpdir(), 'qiqi-business-client-'));
 let createClientApp;
 try {
   await cp('src', join(directory, 'src'), { recursive: true });
-  await cp('packages', join(directory, 'packages'), { recursive: true });
   await cp('package.json', join(directory, 'package.json'));
   await cp('node_modules', join(directory, 'node_modules'), { recursive: true, dereference: true });
   await mkdir(join(directory, '.zhike'));

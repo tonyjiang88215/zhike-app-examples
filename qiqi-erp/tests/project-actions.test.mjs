@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { fixture, project } from './helpers/project-workbench-fixture.mjs';
+import { fixture, project, wrapFixtureClient } from './helpers/project-workbench-fixture.mjs';
+import { compileQiqiErpSelection, queryQiqiErpList } from './helpers/runtime-sdk.mjs';
 
 async function action(key) {
   const built = await build({ entryPoints: [`src/app/actions/${key}.tools.ts`], bundle: true, write: false, format: 'cjs', platform: 'neutral', plugins: [{ name: 'identity-link-ports', setup(p) {
@@ -9,8 +10,8 @@ async function action(key) {
   } }] });
   const module = { exports: {} };
   const ports = {
-    server: { defineTool: x => x },
-    'erp-api.js': { createCurrentUserErp: async () => { if (globalThis.projectReadTest.denied) throw Error('permission_denied'); return globalThis.projectReadTest.request; } },
+    server: { defineTool: x => x, compileQiqiErpSelection, queryQiqiErpList },
+    'erp-api.js': { createCurrentUserErp: async () => { if (globalThis.projectReadTest.denied) throw Error('permission_denied'); return wrapFixtureClient(globalThis.projectReadTest.request); } },
     'business-view.js': { readCustomerBusinessCacheScope: async id => { assert.equal(id, 'a1'); return { customerId: 'c1', identity:[globalThis.projectReadTest.linkRevision??1], verify: async () => { if (globalThis.projectReadTest.linkDenied) throw Error('customer_cache_not_visible'); } }; } },
   };
   new Function('require', 'module', 'exports', built.outputFiles[0].text)(name => { assert.ok(ports[name], name); return ports[name]; }, module, module.exports);
@@ -22,12 +23,12 @@ test('独立项目分析与依据直接走实际 Reader/计算，不依赖 Agent
   const result = await analysis.execute({ query: '项目甲', view: 'effort', subject: { object: 'accounts', recordId: 'a1' } });
   assert.equal(result.status, 'ready'); assert.deepEqual(result.analysis.metrics.map(m => m.value), [24, 28, 4]);
   assert.equal(result.analysis.presentation, 'evidence');
-  assert.ok(f.calls.filter(c => c.fields.includes('customerId')).every(c => c.criteriaStr.includes("customerId = 'c1'")));
+  assert.ok(f.calls.filter(c => c.fields.includes('customerId')).every(c => c.variables?.customerId === 'c1' || c.variables?.scopedCustomerId === 'c1'));
   const read = await evidence.execute({ projectId: 'p1' });
   assert.equal(read.status, 'ready'); assert.equal(read.evidence.audience, 'internal');
   assert.equal(read.evidence.stage, 'all'); assert.equal(read.evidence.period, '7d');
   assert.ok(read.evidence.sources.some(s => s.id === 'project'));
-  assert.ok(f.calls.every(c => c.path === '/v2/list'));
+  assert.ok(f.calls.every(c => c.path === '/erx/api/v1/graphql'));
 });
 test('当前客户Link和真实归属在定位及随后根读取重验；撤权不交付历史事实', async () => {
   const f = fixture(); f.root.customerId = 'c2';

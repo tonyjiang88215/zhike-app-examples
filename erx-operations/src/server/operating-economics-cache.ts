@@ -96,7 +96,8 @@ async function catalog(s: Scope) {
   const effectiveRows = await reader(s.actor.erp)(
     'Project',
     ['id', 'code', 'name', 'customerId', 'progressRate'],
-    "billStatus = 'BillStatus.effective'",
+    'billStatus = :status',
+    { status: 'BillStatus.effective' },
   );
   for (const row of effectiveRows) {
     if (seen.size >= MAX_ECONOMICS_PROJECTS) break;
@@ -106,7 +107,8 @@ async function catalog(s: Scope) {
     const closedRows = await reader(s.actor.erp)(
       'Project',
       ['id', 'code', 'name', 'customerId', 'progressRate'],
-      "billStatus = 'BillStatus.closed'",
+      'billStatus = :status',
+      { status: 'BillStatus.closed' },
     );
     for (const row of closedRows) {
       if (seen.size >= MAX_ECONOMICS_PROJECTS) break;

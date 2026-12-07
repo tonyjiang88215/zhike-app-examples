@@ -42,7 +42,7 @@ async function job(s:Scope,c:Config) {
 }
 const partKey=(s:Scope,j:Job,index:number)=>`operating-economics:${s.context}:${j.epoch}:${j.run}:${index}`;
 async function catalog(s:Scope) {
-  const rows=await reader(s.actor.erp)('Project',['id','code','name','customerId','progressRate'],"(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')");
+  const rows=await reader(s.actor.erp)('Project',['id','code','name','customerId','progressRate'],'billStatus in :activeStatuses',{activeStatuses:['BillStatus.effective','BillStatus.closed']});
   if(rows.length>200)throw new Error('operating_economics_project_limit');
   return rows;
 }

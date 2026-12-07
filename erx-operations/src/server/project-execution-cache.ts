@@ -1,5 +1,6 @@
 import { getCurrentUser, kv } from '@77-zhike/app-sdk/server';
 import { getCurrentUserErpSession } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { financialId, financialRow } from './customer-financial-data.js';
 import type { ProjectWorkbench, ProjectDirectory } from '../shared/project-workbench.js';
 
@@ -54,10 +55,18 @@ export async function readCachedProjectExecution(input: { projectId: string }, l
   if (Object.keys(input).some(k => k !== 'projectId')) throw new Error('project_input_invalid');
   const { actor, key } = await identity(['project', projectId]);
   const request = actor.erp;
-  const response = financialRow(financialRow(await request('/v2/list', { objectType: 'Project', fields: ['id', 'code', 'billStatus'], criteriaStr: `id = '${projectId}' and (billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')`, firstResult: 0, maxResult: 2, page: true })).data);
-  if (!Array.isArray(response.list) || response.list.length !== 1 || financialRow(response.page).count !== 1) throw new Error('project_not_visible');
-  const root = financialRow(response.list[0]);
-  if (root.id !== projectId || !['BillStatus.effective', 'BillStatus.closed'].includes(String(root.billStatus))) throw new Error('project_not_visible');
+  const activeStatuses = ['BillStatus.effective', 'BillStatus.closed'];
+  const { list: rootList, total: rootCount } = await queryErpList(request, {
+    objectType: 'Project',
+    fields: ['id', 'code', 'billStatus'],
+    criteriaStr: 'id = :projectId and billStatus in :activeStatuses',
+    variables: { projectId, activeStatuses },
+    firstResult: 0,
+    maxResult: 2,
+  });
+  if (!Array.isArray(rootList) || rootList.length !== 1 || rootCount !== 1) throw new Error('project_not_visible');
+  const root = financialRow(rootList[0]);
+  if (root.id !== projectId || !activeStatuses.includes(String(root.billStatus))) throw new Error('project_not_visible');
   const cached = await read<ProjectWorkbench>(key, value => complete(value, projectId));
   if (cached && cached.value.project.code === root.code) {
     // 来源记录的权限独立核验；取ID而不重读正文、工时和人员分派。
@@ -66,8 +75,16 @@ export async function readCachedProjectExecution(input: { projectId: string }, l
     ] as const;
     let allowed = true;
     await Promise.all(groups.map(async ([objectType, field, source]) => { if (source.status === 'ready') {
-      const data = financialRow(financialRow(await request('/v2/list', { objectType, fields: ['id', { fieldName: field, fields: ['id'] }], criteriaStr: `id = '${projectId}'`, firstResult: 0, maxResult: 2, page: true })).data);
-      const rows = Array.isArray(data.list) && data.list.length === 1 ? financialRow(data.list[0]) : {};
+      const { list } = await queryErpList(request, {
+        objectType,
+        fields: ['id', { fieldName: field, fields: ['id'] }],
+        criteriaStr: 'id = :projectId',
+        variables: { projectId },
+        firstResult: 0,
+        maxResult: 2,
+        includeTotal: false,
+      });
+      const rows = Array.isArray(list) && list.length === 1 ? financialRow(list[0]) : {};
       const ids = Array.isArray(rows[field]) ? rows[field].map(r => financialRow(r).id) : [];
       if (rows.id !== projectId || new Set(ids).size !== new Set(source.data.map(r => r.id)).size || source.data.some(r => !ids.includes(r.id))) allowed = false;
     } }));
@@ -77,8 +94,15 @@ export async function readCachedProjectExecution(input: { projectId: string }, l
       await Promise.all(['ProjectSchedule', 'WorkTask'].map(async objectType => {
         let offset = 0, total = 0;
         do {
-          const data = financialRow(financialRow(await request('/v2/list', { objectType, fields: ['id', 'projectId', ...(objectType === 'ProjectSchedule' ? [{ fieldName: 'tasks', fields: ['id', 'parentId', 'elementTypeId', 'isLeaf'] }] : ['parentId', 'elementTypeId', 'isLeaf'])], criteriaStr: `projectId = '${projectId}' and (billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')${objectType === 'ProjectSchedule' ? ' and isChangeBill = false' : ''}`, firstResult: offset, maxResult: 100, page: true })).data);
-          const rows = data.list; total = Number(financialRow(data.page).count);
+          const { list: rows, total: pageTotal } = await queryErpList(request, {
+            objectType,
+            fields: ['id', 'projectId', ...(objectType === 'ProjectSchedule' ? [{ fieldName: 'tasks', fields: ['id', 'parentId', 'elementTypeId', 'isLeaf'] }] : ['parentId', 'elementTypeId', 'isLeaf'])],
+            criteriaStr: `projectId = :projectId and billStatus in :activeStatuses${objectType === 'ProjectSchedule' ? ' and isChangeBill = false' : ''}`,
+            variables: { projectId, activeStatuses },
+            firstResult: offset,
+            maxResult: 100,
+          });
+          total = pageTotal;
           if (!Array.isArray(rows) || !Number.isSafeInteger(total) || total > 1000 || rows.length > 100 || !rows.length && offset < total) throw new Error('project_page_invalid');
           for (const r of rows) { const row = financialRow(r); if (row.projectId !== projectId) throw new Error('project_scope_mismatch'); for (const item of objectType === 'ProjectSchedule' ? Array.isArray(row.tasks) ? row.tasks : [] : [row]) taskRows.push(financialRow(item)); }
           offset += rows.length;
@@ -105,10 +129,16 @@ export async function readCachedProjectDirectory(input: { offset: number }, load
   const offset = input.offset ?? 0;
   if (Object.keys(input).some(k => k !== 'offset') || !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) throw new Error('project_offset_invalid');
   const { actor, key } = await identity(['directory', offset]);
-  const data = financialRow(financialRow(await actor.erp('/v2/list', { objectType: 'Project', fields: ['id', 'code', 'billStatus', { fieldName: 'stages', fields: ['id'] }], criteriaStr: "(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')", firstResult: offset, maxResult: 30, page: true })).data);
-  const total = financialRow(data.page).count;
-  if (!Array.isArray(data.list) || data.list.length > 30 || !Number.isSafeInteger(total) || Number(total) < offset + data.list.length) throw new Error('project_page_invalid');
-  const visible = data.list.map(financialRow);
+  const { list: rawVisible, total } = await queryErpList(actor.erp, {
+    objectType: 'Project',
+    fields: ['id', 'code', 'billStatus', { fieldName: 'stages', fields: ['id'] }],
+    criteriaStr: 'billStatus in :activeStatuses',
+    variables: { activeStatuses: ['BillStatus.effective', 'BillStatus.closed'] },
+    firstResult: offset,
+    maxResult: 30,
+  });
+  if (!Array.isArray(rawVisible) || rawVisible.length > 30 || !Number.isSafeInteger(total) || Number(total) < offset + rawVisible.length) throw new Error('project_page_invalid');
+  const visible = rawVisible.map(financialRow);
   const cached = await read<ProjectDirectory>(key, value => value?.offset === offset && Array.isArray(value.items) && value.items.length <= 30 && value.items.every(p => p.stages?.status === 'ready' && Array.isArray(p.stages.data)));
   if (cached && cached.value.total === total && cached.value.items.length === visible.length && cached.value.items.every((p, i) => {
     const row = visible[i]!;

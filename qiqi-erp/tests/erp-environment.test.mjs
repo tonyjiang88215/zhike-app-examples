@@ -65,7 +65,7 @@ test('四个常量描述同一个联调环境，且彼此一致', () => {
       assert.equal(new URL(address).hostname.endsWith('.invalid'), true);
     }
   } else if (environment === 'production') {
-    assert.equal(ERP_API_ORIGIN, 'https://openapi.77hub.com');
+    assert.equal(ERP_API_ORIGIN, 'https://ai-gateway.77hub.com');
     assert.equal(ERP_IDENTITY_URL, 'https://idps.77hub.com/idps/userinfo');
     assert.equal(ERP_WEB_ORIGIN, 'https://app2.77hub.com');
   } else {
@@ -88,7 +88,7 @@ test('模板默认不指向真实环境；标准源联调地址必须与环境�
     return;
   }
   if (ERP_ENVIRONMENT_KEY === 'production') {
-    assert.equal(ERP_API_ORIGIN, 'https://openapi.77hub.com');
+    assert.equal(ERP_API_ORIGIN, 'https://ai-gateway.77hub.com');
     assert.equal(ERP_IDENTITY_URL, 'https://idps.77hub.com/idps/userinfo');
   } else {
     assert.equal(ERP_API_ORIGIN, `https://${ERP_ENVIRONMENT_KEY}-openapi.e7link.com`);

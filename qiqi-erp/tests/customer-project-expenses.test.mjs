@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { parseGraphqlListQuery } from './helpers/graphql-mock.mjs';
 
 const bundle = await build({ entryPoints: ['src/server/functions/read-customer-project-expenses.server.ts'],
   bundle: true, write: false, format: 'esm', platform: 'node', plugins: [{ name: 'customer-expense-ports', setup(p) {
@@ -23,13 +24,14 @@ const document = (project, index, currency = 'CNY', status = 'effective') => ({ 
 test('真实函数入口按获权客户的合同项目去重查询，完整翻页，币种及生效状态分开', async () => {
   const calls = [];
   globalThis.customerExpenseTest = { read: async id => { assert.equal(id, 'account-a'); return view(); },
-    erp: async () => async (path, args) => {
-      calls.push(args); assert.equal(path, '/v2/list'); assert.equal(args.objectType, 'Reimburse');
-      const id = args.criteriaStr.includes("'p-a'") ? 'p-a' : 'p-b';
+    erp: async () => ({ async graphql(body) {
+      const args = parseGraphqlListQuery(body);
+      calls.push(args); assert.equal(args.objectType, 'Reimburse');
+      const id = args.variables.projectId;
       const docs = id === 'p-a' ? Array.from({ length: 101 }, (_, i) => document(id, i))
         : [document(id, 1, 'USD'), document(id, 2, 'USD', 'submitted')];
-      return { data: { page: { count: docs.length }, list: docs.slice(args.firstResult, args.firstResult + args.maxResult) } };
-    } };
+      return { rows: docs.slice(args.firstResult, args.firstResult + args.maxResult), total: { count: docs.length } };
+    } }) };
   try {
     const result = await readExpenses({ object: 'accounts', recordId: 'account-a' });
     assert.equal(result.status, 'ready'); assert.equal(result.projects.length, 2); assert.equal(calls.length, 3);
@@ -60,10 +62,10 @@ test('失权、不可见、非法输入与无项目不能启动费用读取或�
 
 test('分页缺失、混入其他项目、当前个人授权失败均拒绝部分合计', async () => {
   const read = async () => ({ ...view(), contracts: [view().contracts[0]] });
-  globalThis.customerExpenseTest = { read, erp: async () => async () => ({ data: { list: [], page: { count: 1 } } }) };
+  globalThis.customerExpenseTest = { read, erp: async () => ({ async graphql() { return { rows: [], total: { count: 1 } }; } }) };
   try {
     await assert.rejects(readExpenses({ object: 'accounts', recordId: 'account-a' }), /customer_cost_page_invalid/);
-    globalThis.customerExpenseTest.erp = async () => async () => ({ data: { list: [document('p-other', 1)], page: { count: 1 } } });
+    globalThis.customerExpenseTest.erp = async () => ({ async graphql() { return { rows: [document('p-other', 1)], total: { count: 1 } }; } });
     await assert.rejects(readExpenses({ object: 'accounts', recordId: 'account-a' }), /project_cost_scope_mismatch/);
     globalThis.customerExpenseTest.erp = async () => { throw new Error('personnel_mapping_missing'); };
     await assert.rejects(readExpenses({ object: 'accounts', recordId: 'account-a' }), /personnel_mapping_missing/);

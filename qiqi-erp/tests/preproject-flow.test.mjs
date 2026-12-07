@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
 import { ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
+import { parseGraphqlListQuery } from './helpers/graphql-mock.mjs';
 
 const ports = {
   'erp-context.js': `export const connectionContext = () => globalThis.preprojectTest.connectionContext();`,
@@ -22,8 +23,9 @@ const bundled = await build({ entryPoints: ['src/server/preproject.ts'], bundle:
     plugin.onResolve({ filter: /@77-zhike\/app-sdk\/server$/ }, () => ({ path: 'sdk', namespace: 'fixture' }));
     plugin.onResolve({ filter: /(erp-context|erp-api|customer-mapping|personnel|zhike-open-api|preproject-config)\.js$/ }, args =>
       ({ path: args.path.split('/').at(-1), namespace: 'fixture' }));
-    plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ contents: args.path === 'sdk'
-      ? `export const kv = { get: key => globalThis.preprojectTest.store.get(key),
+    plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ resolveDir: process.cwd(), contents: args.path === 'sdk'
+      ? `export { compileQiqiErpSelection, queryQiqiErpList } from './tests/helpers/runtime-sdk.mjs';
+         export const kv = { get: key => globalThis.preprojectTest.store.get(key),
           set: (key, value) => globalThis.preprojectTest.store.set(key, value),
           delete: key => globalThis.preprojectTest.store.delete(key) };`
       : ports[args.path] }));
@@ -63,24 +65,28 @@ function fixture({ timeoutAfterWrite = false, timeoutWithoutWrite = false,
     },
     createCurrentUserErp: async () => {
       state.personalClientCalls += 1;
-      return globalThis.preprojectTest.erp;
+      return globalThis.preprojectTest.client();
     },
-    erp: async (path, request, options) => {
-      if (path === '/v2/list') {
-        if (request.objectType === 'Customer') {
-          return { data: { list: [{ id: 'customer-1', name: '客户 A' }] } };
-        }
-        const match = request.criteriaStr.match(/(?:externalObjectId|id) = '([^']+)'/);
-        const rows = state.projects.filter(row => match?.[1] === row.id || match?.[1] === row.externalObjectId);
-        return { data: { list: rows } };
+    client: () => ({
+      graphql: async body => globalThis.preprojectTest.graphql(body),
+      createObject: async (objectType, payload) => globalThis.preprojectTest.createObject(objectType, payload),
+    }),
+    graphql: async body => {
+      const request = parseGraphqlListQuery(body);
+      if (request.objectType === 'Customer') {
+        return { rows: [{ id: 'customer-1', name: '客户 A' }] };
       }
-      assert.equal(path, '/v2/add');
-      assert.equal(request.objectType, 'Project');
-      assert.equal(request.data.billStatus, 'BillStatus.draft');
-      assert.deepEqual(options, { saveAsDraft: true });
+      const wanted = request.variables.opportunityId ?? request.variables.id;
+      const rows = state.projects.filter(row => wanted === row.id || wanted === row.externalObjectId);
+      return { rows };
+    },
+    createObject: async (objectType, payload) => {
+      assert.equal(objectType, 'Project');
+      assert.equal(payload.data.billStatus, 'BillStatus.draft');
+      assert.equal(payload.saveAsDraft, true);
       state.writes += 1;
       if (businessFailure) throw new Error('qiqi_business_failed');
-      if (!timeoutWithoutWrite) state.projects.push({ id: 'project-1', ...request.data, billStatus: status });
+      if (!timeoutWithoutWrite) state.projects.push({ id: 'project-1', ...payload.data, billStatus: status });
       if (timeoutAfterWrite || timeoutWithoutWrite) throw new Error('qiqi_timeout');
       return { id: 'project-1' };
     },
@@ -148,9 +154,11 @@ test('当前人员身份不可用时零企企写入且不回退 Workspace 身份
 
 test('当前企企人员看不到商机关联客户时零 Project 写入', async () => {
   const state = fixture();
-  const erp = globalThis.preprojectTest.erp;
-  globalThis.preprojectTest.erp = async (path, request) => request.objectType === 'Customer'
-    ? { data: { list: [] } } : erp(path, request);
+  const baseGraphql = globalThis.preprojectTest.graphql;
+  globalThis.preprojectTest.graphql = async body => {
+    const request = parseGraphqlListQuery(body);
+    return request.objectType === 'Customer' ? { rows: [] } : baseGraphql(body);
+  };
   try {
     await assert.rejects(saveOpportunityPreproject(input), /preproject_customer_not_visible/);
     assert.equal(state.writes, 0);

@@ -21,9 +21,14 @@ export async function actionCustomerScope(subject: unknown) {
 }
 async function locate(input: ProjectTarget & { subject?: Subject }) {
   const scope = await actionCustomerScope(input.subject), customerId = scope?.customerId, base = reader(await createCurrentUserErp());
-  const read: ReturnType<typeof reader> = async (type, fields, criteria) => {
+  const read: ReturnType<typeof reader> = async (type, fields, criteria, variables = {}) => {
     const scoped = type === 'Project' && fields.includes('customerId') && customerId;
-    const rows = await base(type, fields, `${criteria}${scoped ? ` and customerId = '${customerId}'` : ''}`);
+    const rows = await base(
+      type,
+      fields,
+      scoped ? `${criteria} and customerId = :scopedCustomerId` : criteria,
+      scoped ? { ...variables, scopedCustomerId: customerId } : variables,
+    );
     if (scoped && rows.some(row => row.customerId !== customerId)) throw new Error('project_action_customer_mismatch');
     return rows;
   };

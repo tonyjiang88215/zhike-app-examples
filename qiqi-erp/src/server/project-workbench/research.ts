@@ -9,7 +9,8 @@ import type { ProjectResearchSummary } from '../../shared/project-research.js';
 
 export const researchSections = ['overview', 'changes', 'timesheets', 'finance'] as const;
 export type ResearchSection = typeof researchSections[number];
-const active = (prefix = '') => `(${prefix}billStatus = 'BillStatus.effective' or ${prefix}billStatus = 'BillStatus.closed')`;
+const ACTIVE_STATUSES = ['BillStatus.effective', 'BillStatus.closed'];
+const active = (prefix = '') => `${prefix}billStatus in :activeStatuses`;
 const currency = { fieldName: 'currency', fields: ['code'] };
 const parent = (fieldName: string) => ({ fieldName, fields: ['id', 'code', 'billStatus', 'businessDate', currency] });
 const valid = (row: Record<string, unknown>) => { financialId(row.id); if (!['BillStatus.effective', 'BillStatus.closed'].includes(String(row.billStatus))) throw new Error('project_research_document_invalid'); };
@@ -49,7 +50,7 @@ export async function readProjectResearch(value: ProjectWorkbench, section: Rese
   if (overview || section === 'changes') {
     notes.push('计划变更仅覆盖生效/关闭单据，未读取草稿、已提交待审批等其他状态；未查到匹配记录不能证明从未提出变更。');
     const changes = await source(async () => {
-      const rows = await read('ProjectSchedule', ['id', 'projectId', 'billStatus', 'isChangeBill', 'baseBillId', 'changeVersion', 'tasksCount'], `projectId = '${projectId}' and ${active()} and isChangeBill = true`);
+      const rows = await read('ProjectSchedule', ['id', 'projectId', 'billStatus', 'isChangeBill', 'baseBillId', 'changeVersion', 'tasksCount'], `projectId = :projectId and ${active()} and isChangeBill = true`, { projectId, activeStatuses: ACTIVE_STATUSES });
       const result = rows.map(row => {
         owned(row, projectId); valid(row);
         if (row.isChangeBill !== true || !Number.isSafeInteger(row.tasksCount) || Number(row.tasksCount) < 0) throw new Error('project_research_change_invalid');
@@ -66,7 +67,7 @@ export async function readProjectResearch(value: ProjectWorkbench, section: Rese
   if (overview || section === 'timesheets') {
     notes.push('工时单仅覆盖生效/关闭单据，未读取草稿、已提交待审批等其他状态；未查到匹配记录不能证明无人填报或没有实际工作。');
     const timesheets = await source(async () => {
-      const rows = await read('TimesheetLine', ['id', 'projectId', 'projectTaskId', 'indvRoleId', 'indvRoleTypeId', { fieldName: 'indvRoleUser', fields: ['id'] }, 'dateFrom', 'dateThru', 'hours', 'days', 'workCost', parent('timesheet')], `projectId = '${projectId}' and ${active('timesheet.')}`);
+      const rows = await read('TimesheetLine', ['id', 'projectId', 'projectTaskId', 'indvRoleId', 'indvRoleTypeId', { fieldName: 'indvRoleUser', fields: ['id'] }, 'dateFrom', 'dateThru', 'hours', 'days', 'workCost', parent('timesheet')], `projectId = :projectId and ${active('timesheet.')}`, { projectId, activeStatuses: ACTIVE_STATUSES });
       const documents = new Set<string>(); let hours = 0, unknown = 0, future = 0;
       const result = rows.map(row => {
         owned(row, projectId); const document = financialRow(row.timesheet); valid(document); documents.add(financialId(document.id));
@@ -101,7 +102,7 @@ export async function readProjectResearch(value: ProjectWorkbench, section: Rese
     }
     if (overview) sources.push(sourceText('research:finance', '财务来源概况', `${summaries.join('；')}。金额按来源/币种分开，合同、确认收入、开票和回款不是可相加的收入；费用与分摊可能重叠，未构成完整利润。`));
     const plans = await source(async () => {
-      const rows = await read('ArContract', ['id', 'projectId', 'billStatus', currency, 'arContractSettlementItemsCount', { fieldName: 'arContractSettlementItems', fields: ['id', 'arContractId', 'projectId', 'projectStageId', 'settlementDate', 'originAmount', 'originReceiptAmount', 'description'] }], `projectId = '${projectId}' and ${active()}`);
+      const rows = await read('ArContract', ['id', 'projectId', 'billStatus', currency, 'arContractSettlementItemsCount', { fieldName: 'arContractSettlementItems', fields: ['id', 'arContractId', 'projectId', 'projectStageId', 'settlementDate', 'originAmount', 'originReceiptAmount', 'description'] }], `projectId = :projectId and ${active()}`, { projectId, activeStatuses: ACTIVE_STATUSES });
       const seen = new Set<string>();
       return rows.flatMap(row => { owned(row, projectId); valid(row); const c = currencyCode(row.currency);
         return children(row, 'arContractSettlementItems').map(item => {
@@ -113,7 +114,7 @@ export async function readProjectResearch(value: ProjectWorkbench, section: Rese
       });
     });
     const invoices = await source(async () => {
-      const rows = await read('InvoiceItem', ['id', 'projectId', 'originAmount', currency, parent('invoice')], `projectId = '${projectId}' and ${active('invoice.')}`);
+      const rows = await read('InvoiceItem', ['id', 'projectId', 'originAmount', currency, parent('invoice')], `projectId = :projectId and ${active('invoice.')}`, { projectId, activeStatuses: ACTIVE_STATUSES });
       return rows.map(row => { owned(row, projectId); const document = financialRow(row.invoice); valid(document);
         return sourceText(`invoice:${financialId(row.id)}`, `发票 ${text(document.code, 160) || document.id}`, `发票ID：${document.id}；明细ID：${row.id}；日期：${forwardDate(document.businessDate) ?? '未提供'}；开票金额：${numeric(row.originAmount)} ${currencyCode(row.currency ?? document.currency)}。开票不等于收入确认或回款。`);
       });

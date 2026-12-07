@@ -1,6 +1,7 @@
 import { kv } from '@77-zhike/app-sdk/server';
 import { connectionContext } from './erp-context.js';
-import { erp } from './erp-api.js';
+import { getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { ERP_EXTERNAL_OBJECT_TYPE, ERP_EXTERNAL_SYSTEM_CODE, type ErpExternalIdentity } from './erp/external-identity.js';
 import { OpenApiDataError, zhike } from './zhike-api.js';
 export const ERP_STATE = 'qiqi:customer-subscription:v1';
@@ -25,8 +26,7 @@ export type SyncStatus = {
 };
 
 /**
- * 企企侧的 Webhook 订阅（WebHookDef）已从 baseapp 服务迁到 OpenAPI 的**标准对象接口**，
- * 因此这里统一走 `objectType: 'WebHookDef'` 的 /v2/list、/v2/add、/v2/update、/v2/delete，
+ * 企企侧的 Webhook 订阅（WebHookDef）统一走 AI Gateway `/erx/api/v1` 标准对象与 GraphQL 查询，
  * 鉴权沿用 Connection 的 OAuth token（不再使用 `Tenant-Id` 头，也不再需要单独的 baseapp 主机）。
  *
  * 对象字段沿用它原来的模型：`callbackUrl`、`verifyToken`、`encryptKey`、子表 `webHookDefEvents[].eventDefId`。
@@ -87,10 +87,18 @@ export function webhookDefIdentity(workspaceId: unknown, purpose: string = WEBHO
     externalObjectId };
 }
 
-const criteriaForCallbackUrl = (callbackUrl: string) => `callbackUrl = '${callbackUrl}'`;
-const criteriaForIdentity = (identity: ErpExternalIdentity) =>
-  `externalSystemCode = '${identity.externalSystemCode}' and externalObjectType = '${identity.externalObjectType}'`
-  + ` and externalObjectId = '${identity.externalObjectId}'`;
+const filterForCallbackUrl = (callbackUrl: string) => ({
+  criteriaStr: 'callbackUrl = :callbackUrl',
+  variables: { callbackUrl },
+});
+const filterForIdentity = (identity: ErpExternalIdentity) => ({
+  criteriaStr: 'externalSystemCode = :externalSystemCode and externalObjectType = :externalObjectType and externalObjectId = :externalObjectId',
+  variables: {
+    externalSystemCode: identity.externalSystemCode,
+    externalObjectType: identity.externalObjectType,
+    externalObjectId: identity.externalObjectId,
+  },
+});
 
 /** 只接受同时符合外部身份的行；用于"这确实是我们那条订阅"的判定。 */
 function matchesIdentity(row: WebhookDefRow, identity: ErpExternalIdentity) {
@@ -99,35 +107,53 @@ function matchesIdentity(row: WebhookDefRow, identity: ErpExternalIdentity) {
     && row.externalObjectId === identity.externalObjectId;
 }
 
-async function listWebhookDefs(criteriaStr: string): Promise<WebhookDefRow[]> {
-  const result = await erp('/v2/list', { objectType: WEBHOOK_DEF, criteriaStr,
-    fields: DEF_FIELDS, firstResult: 0, maxResult: 2, page: true }) as { data?: { list?: unknown } };
-  const rows = result?.data?.list;
+async function listWebhookDefs(filter: { criteriaStr: string; variables: Record<string, unknown> }): Promise<WebhookDefRow[]> {
+  const { list: rows } = await queryErpList<WebhookDefRow>(getWorkspaceErp(), {
+    objectType: WEBHOOK_DEF,
+    criteriaStr: filter.criteriaStr,
+    variables: filter.variables,
+    fields: DEF_FIELDS,
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
   if (!Array.isArray(rows) || rows.some(row => typeof (row as { id?: unknown } | undefined)?.id !== 'string')) {
     throw new Error('erp_subscription_list_invalid');
   }
-  return rows as WebhookDefRow[];
+  return rows;
 }
 
 async function createWebhookDef(callbackUrl: string, verifyToken: string, tenant: string, identity: ErpExternalIdentity) {
-  const result = await erp('/v2/add', { objectType: WEBHOOK_DEF,
-    data: { callbackUrl, verifyToken, headers: deliveryHeaders(tenant), ...identity, etcdKey: '', jsfName: '',
-      webHookDefEvents: [{ eventDefId: EVENT_CREATE }, { eventDefId: EVENT_UPDATE }] } }) as { id?: unknown };
+  const result = await getWorkspaceErp().createObject<{ id?: unknown }>(WEBHOOK_DEF, {
+    data: {
+      callbackUrl,
+      verifyToken,
+      headers: deliveryHeaders(tenant),
+      ...identity,
+      etcdKey: '',
+      jsfName: '',
+      webHookDefEvents: [{ eventDefId: EVENT_CREATE }, { eventDefId: EVENT_UPDATE }],
+    },
+    saveAsDraft: false,
+    ignoreWarning: true,
+  });
   if (typeof result?.id !== 'string' || !result.id) throw new Error('erp_subscription_create_invalid');
   return result.id;
 }
 
 /** 子表唯一约束 = 该事件已存在（成功回包丢失后重试会走到这里），按幂等成功处理。 */
 function isDuplicateWebhookEvent(error: unknown) {
-  const item = error as { erpCode?: unknown; erpDetails?: unknown };
-  if (item?.erpCode === '0104') return true;
+  const item = error as { erpCode?: unknown; subCode?: unknown; erpDetails?: unknown };
+  if (item?.erpCode === '0104' || item?.subCode === '0104' || item?.subCode === 'UNIQUE_KEY_EXISTS') return true;
   return JSON.stringify(item?.erpDetails ?? '').includes('WebHookDefEvent.XAK1');
 }
 
 async function appendWebhookDefEvent(id: string, eventDefId: string) {
   try {
-    await erp('/v2/update', { objectType: WEBHOOK_DEF,
-      data: { id, webHookDefEvents: [{ eventDefId, editFlag: 'add' }] } });
+    await getWorkspaceErp().patchObject(WEBHOOK_DEF, id, {
+      data: { webHookDefEvents: [{ eventDefId, editFlag: 'add' }] },
+      ignoreWarning: true,
+    });
   } catch (error) {
     if (!isDuplicateWebhookEvent(error)) throw error;
   }
@@ -135,13 +161,19 @@ async function appendWebhookDefEvent(id: string, eventDefId: string) {
 
 async function deleteWebhookDef(id: string) {
   try {
-    await erp('/v2/delete', { objectType: WEBHOOK_DEF, objectId: id });
+    await getWorkspaceErp().deleteObject(WEBHOOK_DEF, id);
     return true;
   } catch (error) {
-    const item = error as { erpCode?: unknown; erpDetails?: unknown };
+    const item = error as { message?: unknown; status?: unknown; erpCode?: unknown; erpDetails?: unknown };
     const details = JSON.stringify(item?.erpDetails ?? '');
     // 关闭同步必须幂等：列表与删除之间记录可能已被管理员或另一连接清理。
-    if (item?.erpCode === '0100' && details.includes('WebHookDef not found')) return false;
+    if (
+      item?.message === 'qiqi_not_found'
+      || item?.status === 404
+      || (item?.erpCode === '0100' && details.includes('WebHookDef not found'))
+    ) {
+      return false;
+    }
     throw error;
   }
 }
@@ -297,7 +329,7 @@ export async function setupSubscriptions() {
     await kv.set(ERP_STATE, JSON.stringify(state));
   }
   // 外部身份是 ERP 侧的唯一键，因此先按身份定位这一条订阅，再按回调地址确认没有遗留同址订阅。
-  let rows = await listWebhookDefs(criteriaForIdentity(identity));
+  let rows = await listWebhookDefs(filterForIdentity(identity));
   if (rows.length > 1) throw new Error('erp_subscription_ambiguous');
   const owned = rows[0];
   if (owned && (owned.callbackUrl !== callbackUrl || owned.verifyToken !== state.verifyToken)) {
@@ -307,12 +339,12 @@ export async function setupSubscriptions() {
     rows = [];
   }
   if (!rows.length) {
-    const sameCallback = await listWebhookDefs(criteriaForCallbackUrl(callbackUrl));
+    const sameCallback = await listWebhookDefs(filterForCallbackUrl(callbackUrl));
     if (sameCallback.length > 1) throw new Error('erp_subscription_ambiguous');
     // 指向同一回调地址、但不是我们外部身份的行：再建一条会导致重复推送，交给人工清理。
     if (sameCallback.some(row => !matchesIdentity(row, identity))) throw new Error('erp_subscription_identity_conflict');
     await createWebhookDef(callbackUrl, state.verifyToken, context.externalTenantId, identity);
-    rows = await listWebhookDefs(criteriaForIdentity(identity));
+    rows = await listWebhookDefs(filterForIdentity(identity));
   }
   const row = rows[0];
   if (rows.length !== 1 || !row || row.callbackUrl !== callbackUrl || row.verifyToken !== state.verifyToken
@@ -366,7 +398,7 @@ export async function disableSubscriptions(): Promise<SyncStatus> {
 export async function removeErpSubscription() {
   const state = await readErpSubscription();
   if (!state) return;
-  const rows = await listWebhookDefs(criteriaForCallbackUrl(state.callbackUrl));
+  const rows = await listWebhookDefs(filterForCallbackUrl(state.callbackUrl));
   if (rows.length > 1) throw new Error('erp_subscription_ambiguous');
   let deleteConfirmed = true;
   for (const row of rows) {
@@ -374,7 +406,7 @@ export async function removeErpSubscription() {
     deleteConfirmed = await deleteWebhookDef(row.id) && deleteConfirmed;
   }
   // 企企偶尔会在 list 中短暂回显已删除行，而 delete 明确返回 not found；此时以删除接口为准。
-  if (deleteConfirmed && (await listWebhookDefs(criteriaForCallbackUrl(state.callbackUrl))).length) {
+  if (deleteConfirmed && (await listWebhookDefs(filterForCallbackUrl(state.callbackUrl))).length) {
     throw new Error('erp_subscription_delete_unconfirmed');
   }
   await kv.delete(ERP_STATE);

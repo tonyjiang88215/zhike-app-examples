@@ -1,10 +1,11 @@
 import { createCurrentUserErp } from '../erp-api.js';
+import { queryQiqiErpList as queryErpList, type QiqiErpFieldSpec as ErpFieldSpec } from '@77-zhike/app-sdk/server';
 import { financialAmount, financialId, financialRow } from '../customer-financial-data.js';
 import { forwardDate } from '../customer-forward.js';
 import type { Project, ProjectDirectory, ProjectSource, ProjectStage, ProjectTask, ProjectWorkbench } from '../../shared/project-workbench.js';
 
 export type ProjectRequest = Awaited<ReturnType<typeof createCurrentUserErp>>;
-const effective = "(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')";
+const ACTIVE_STATUSES = ['BillStatus.effective', 'BillStatus.closed'];
 const ref = (fieldName: string) => ({ fieldName, fields: ['id', 'name'] });
 const stageFields = ['id', 'projectId', 'name', 'planStartDate', 'planEndDate', 'endDate', 'statusId', 'outcome', 'mustSubmitDeliverable', 'subDeliverablesCount', 'planHours', 'workingHoursEffective'];
 const projectFields = ['id', 'code', 'name', 'billTypeId', 'billStatus', 'customerId', ref('customer'), 'ownerUserId', ref('ownerUser'), 'planStartDate', 'planEndDate', 'projectStageId', 'convRateD2h', 'stagesCount', { fieldName: 'stages', fields: stageFields }];
@@ -41,12 +42,19 @@ export async function source<T>(read: () => Promise<T>): Promise<ProjectSource<T
 /** 一次执行共享页预算，避免来源组合突破 Runner 的出站上限。 */
 export function reader(request: ProjectRequest) {
   let pages = 0;
-  return async (objectType: string, fields: unknown[], criteriaStr: string) => {
+  return async (objectType: string, fields: readonly ErpFieldSpec[], criteriaStr: string, variables?: Record<string, unknown>) => {
     const result: Record<string, unknown>[] = [], seen = new Set<string>(); let total: number | null = null;
     do {
       if (++pages > 30) throw new Error('project_request_budget_exceeded');
-      const response = await request('/v2/list', { objectType, fields, criteriaStr, firstResult: result.length, maxResult: 100, page: true });
-      const data = financialRow(financialRow(response).data), page = financialRow(data.page), rows = data.list, expected = count(page.count);
+      const { list: rows, total: rawTotal } = await queryErpList(request, {
+        objectType,
+        fields,
+        criteriaStr,
+        variables,
+        firstResult: result.length,
+        maxResult: 100,
+      });
+      const expected = count(rawTotal);
       if (!Array.isArray(rows) || rows.length > 100 || expected === null || expected > 1000 || (total !== null && expected !== total)) throw new Error('project_page_invalid');
       total = expected;
       if (!rows.length && result.length < total) throw new Error('project_page_incomplete');
@@ -72,8 +80,15 @@ export async function readProjectDirectory(input: unknown = {}, sharedRequest?: 
   const r = inputObject(input, ['offset']), offset = r.offset ?? 0;
   if (!Number.isSafeInteger(offset) || Number(offset) < 0 || Number(offset) > 100000) throw new Error('project_offset_invalid');
   const request = sharedRequest ?? await createCurrentUserErp();
-  const response = await request('/v2/list', { objectType: 'Project', fields: projectFields, criteriaStr: effective, firstResult: offset, maxResult: 30, page: true });
-  const data = financialRow(financialRow(response).data), total = count(financialRow(data.page).count), rows = data.list;
+  const { list: rows, total: rawTotal } = await queryErpList(request, {
+    objectType: 'Project',
+    fields: projectFields,
+    criteriaStr: 'billStatus in :activeStatuses',
+    variables: { activeStatuses: ACTIVE_STATUSES },
+    firstResult: Number(offset),
+    maxResult: 30,
+  });
+  const total = count(rawTotal);
   if (!Array.isArray(rows) || rows.length > 30 || total === null || Number(offset) + rows.length > total || (!rows.length && Number(offset) < total)) throw new Error('project_page_invalid');
   const items = await Promise.all(rows.map(row => projectFrom(financialRow(row))));
   if (new Set(items.map(p => p.id)).size !== items.length) throw new Error('project_duplicate');
@@ -81,11 +96,11 @@ export async function readProjectDirectory(input: unknown = {}, sharedRequest?: 
   return { items, total, offset: Number(offset), hasMore: Number(offset) + items.length < total, readAt, asOfDate: forwardDate(readAt)! };
 }
 export async function rootProject(read: ProjectRead, projectId: string) {
-  const rows = await read('Project', projectFields, `id = '${projectId}' and ${effective}`);
+  const rows = await read('Project', projectFields, 'id = :projectId and billStatus in :activeStatuses', { projectId, activeStatuses: ACTIVE_STATUSES });
   if (rows.length !== 1 || rows[0]!.id !== projectId) throw new Error('project_not_visible'); return projectFrom(rows[0]!);
 }
-async function projected(read: ProjectRead, projectId: string, field: string, fields: unknown[]) {
-  const rows = await read('Project', ['id', `${field}Count`, { fieldName: field, fields }], `id = '${projectId}' and ${effective}`);
+async function projected(read: ProjectRead, projectId: string, field: string, fields: readonly ErpFieldSpec[]) {
+  const rows = await read('Project', ['id', `${field}Count`, { fieldName: field, fields }], 'id = :projectId and billStatus in :activeStatuses', { projectId, activeStatuses: ACTIVE_STATUSES });
   if (rows.length !== 1 || rows[0]!.id !== projectId) throw new Error('project_not_visible');
   const parent = rows[0]!, nested = parent[field], expected = count(parent[`${field}Count`]);
   const view = ({ progress: 'ProjectProgressView', deliverables: 'ProjectDeliverableView' } as Record<string, string>)[field];
@@ -94,7 +109,7 @@ async function projected(read: ProjectRead, projectId: string, field: string, fi
     console.warn('qiqi_project_view_count_mismatch', { source: field, expected, returned: nested.length });
     const projectedIds = new Set<string>();
     for (const value of nested) { const row = financialRow(value); owned(row, projectId); const id = financialId(row.id); if (projectedIds.has(id)) throw new Error('project_duplicate'); projectedIds.add(id); }
-    const complete = await read(view, fields, `projectId = '${projectId}'`);
+    const complete = await read(view, fields, 'projectId = :projectId', { projectId });
     for (const row of complete) owned(row, projectId);
     if (complete.length < expected || [...projectedIds].some(id => !complete.some(row => row.id === id))) throw new Error('project_children_incomplete');
     console.warn('qiqi_project_view_verified', { source: field, rows: complete.length });
@@ -136,9 +151,9 @@ export async function readProjectWorkbench(input: unknown, sharedRead?: ProjectR
   const [reports, deliverables, schedules] = await Promise.all([
     source(async () => (await projected(read, projectId, 'progress', ['id', 'projectId', 'projectStageId', 'code', 'businessDate', 'description', 'progressDescription', 'reportUserId', ref('reportUser')])).map(r => ({ id: financialId(r.id), stageId: verifyStage(r), code: text(r.code, 160), date: forwardDate(r.businessDate), author: nameRef(r, 'reportUser', 'reportUserId'), text: [text(r.description), text(r.progressDescription)].filter(Boolean).join('\n') }))),
     source(async () => (await projected(read, projectId, 'deliverables', ['id', 'projectId', 'projectStageId', 'name', 'description', 'submitTime', 'submitUserId', ref('submitUser'), 'attachmentsCount'])).map(r => ({ id: financialId(r.id), stageId: verifyStage(r), name: text(r.name, 300) || '未命名成果', text: text(r.description), submittedAt: forwardDate(r.submitTime), author: nameRef(r, 'submitUser', 'submitUserId'), attachments: count(r.attachmentsCount) }))),
-    source(() => read('ProjectSchedule', ['id', 'projectId', 'billStatus', 'tasksCount', { fieldName: 'tasks', fields: taskFields }], `projectId = '${projectId}' and ${effective} and isChangeBill = false`)),
+    source(() => read('ProjectSchedule', ['id', 'projectId', 'billStatus', 'tasksCount', { fieldName: 'tasks', fields: taskFields }], 'projectId = :projectId and billStatus in :activeStatuses and isChangeBill = false', { projectId, activeStatuses: ACTIVE_STATUSES })),
   ]);
-  const work = await source(() => read('WorkTask', [...taskFields, 'billStatus'], `projectId = '${projectId}' and ${effective}`));
+  const work = await source(() => read('WorkTask', [...taskFields, 'billStatus'], 'projectId = :projectId and billStatus in :activeStatuses', { projectId, activeStatuses: ACTIVE_STATUSES }));
   const tasks = schedules.status === 'ready' && work.status === 'ready' ? await source(async () => { for (const t of work.data) if (!['BillStatus.effective', 'BillStatus.closed'].includes(String(t.billStatus))) throw new Error('project_status_invalid'); return tasksFrom(schedules.data, work.data, project); }) : missing('project_tasks_incomplete');
   const readAt = new Date().toISOString(); return { project, tasks, reports, deliverables, readAt, asOfDate: forwardDate(readAt)! };
 }

@@ -1,4 +1,5 @@
-import { createQiqiClient } from '@77-zhike/qiqi-openapi';
+import { createQiqiClient } from './client.js';
+import { queryQiqiErpList as queryErpList, type QiqiErpFieldSpec as ErpFieldSpec } from '@77-zhike/app-sdk/server';
 import { ERP_API_ORIGIN, ERP_ENVIRONMENT_KEY, ERP_IDENTITY_URL } from './environment.js';
 
 /** 人员绑定只消费这些字段；不向页面透传 ERP 原始档案。 */
@@ -111,11 +112,11 @@ function validateId(id: unknown): asserts id is string {
   if (typeof id !== 'string' || !id || id.length > 64 || /[\s'"\\\x00-\x1f\x7f]/u.test(id)) fail('qiqi_invalid_id');
 }
 
-function exactCriteria(field: unknown, value: unknown): string {
+function exactCriteria(field: unknown, value: unknown): { criteriaStr: string; variables: Record<string, unknown> } {
   if (!['name', 'mobile', 'email'].includes(String(field))
     || typeof value !== 'string' || !value.trim() || value.length > 320
     || /[\x00-\x1f\x7f]/u.test(value)) fail('qiqi_invalid_query');
-  return `${field} = '${value.trim().replaceAll("'", "''")}'`;
+  return { criteriaStr: `${field} = :value`, variables: { value: value.trim() } };
 }
 
 export function createDirectory({ getToken, fetchImpl = fetch }: Options) {
@@ -138,15 +139,29 @@ export function createDirectory({ getToken, fetchImpl = fetch }: Options) {
   const client = createQiqiClient({ apiOrigin: API_ORIGIN, identityUrl: IDENTITY_URL,
     getAccessToken: currentToken, fetchImpl });
 
-  async function request(body: object): Promise<JsonObject> {
+  async function requestList(input: {
+    objectType: 'User' | 'Department';
+    fields: readonly ErpFieldSpec[];
+    criteriaStr?: string;
+    variables?: Record<string, unknown>;
+    firstResult: number;
+    maxResult: number;
+  }): Promise<{ list: unknown[]; total: number }> {
     try {
-      return object(await client.request('/v2/list', body));
+      return await queryErpList(client, input);
     } catch (error) {
       if (error instanceof DirectoryError) throw error;
       const failure = error as { message?: unknown; status?: unknown; name?: unknown;
         erpCode?: unknown; erpDetails?: unknown };
       if (typeof failure.status === 'number') throw new DirectoryError('qiqi_http_error', failure.status);
-      if (failure.message === 'qiqi_business_failed' || failure.message === 'qiqi_object_access_denied') {
+      if (
+        failure.message === 'qiqi_business_failed'
+        || failure.message === 'qiqi_object_access_denied'
+        || failure.message === 'qiqi_access_denied'
+        || failure.message === 'qiqi_validation_failed'
+        || failure.message === 'qiqi_invalid_request'
+        || failure.message === 'qiqi_conflict'
+      ) {
         console.error('qiqi_directory_request_failed', {
           code: failure.message,
           erpCode: typeof failure.erpCode === 'string' ? failure.erpCode : undefined,
@@ -163,48 +178,47 @@ export function createDirectory({ getToken, fetchImpl = fetch }: Options) {
   }
 
   async function list<T>(objectType: 'User' | 'Department', input: unknown,
-    project: (row: unknown) => T, criteriaStr?: string, loginOnly = false,
-    fields = objectType === 'User' ? USER_FIELDS : DEPARTMENT_FIELDS): Promise<DirectoryPage<T>> {
+    project: (row: unknown) => T, filter?: { criteriaStr: string; variables: Record<string, unknown> }, loginOnly = false,
+    fields: readonly ErpFieldSpec[] = objectType === 'User' ? USER_FIELDS : DEPARTMENT_FIELDS): Promise<DirectoryPage<T>> {
     const { offset, limit, search } = paging(input);
-    const literal = search?.replaceAll("'", "''");
-    const searchCriteria = criteriaStr ?? (literal === undefined ? undefined : `(name like '%${literal}%' or code like '%${literal}%')`);
-    const criteria = loginOnly ? `isLoginUser = true${searchCriteria ? ` and ${searchCriteria}` : ''}` : searchCriteria;
-    const inner = await request({
-      objectType, fields,
-      firstResult: offset, maxResult: limit, page: true,
-      ...(criteria === undefined ? {} : { criteriaStr: criteria }),
+    const searchFilter = filter ?? (search === undefined
+      ? undefined
+      : { criteriaStr: '(name like :searchPattern or code like :searchPattern)', variables: { searchPattern: `%${search}%` } });
+    const criteriaStr = loginOnly
+      ? `isLoginUser = true${searchFilter ? ` and ${searchFilter.criteriaStr}` : ''}`
+      : searchFilter?.criteriaStr;
+    const { list: rows, total } = await requestList({
+      objectType,
+      fields,
+      firstResult: offset,
+      maxResult: limit,
+      ...(criteriaStr === undefined ? {} : { criteriaStr }),
+      ...(searchFilter ? { variables: searchFilter.variables } : {}),
     });
-    const data = object(inner.data);
-    const count = object(data.page).count;
-    if (!Array.isArray(data.list) || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0
-      || data.list.length > limit || (data.list.length === 0 && offset < count)
-      || (data.list.length > 0 && offset + data.list.length > count)) fail('qiqi_invalid_page');
-    const items = data.list.map(project);
-    return { items, total: count, nextOffset: items.length && offset + items.length < count ? offset + items.length : null };
+    if (!Array.isArray(rows) || !Number.isSafeInteger(total) || total < 0
+      || rows.length > limit || (rows.length === 0 && offset < total)
+      || (rows.length > 0 && offset + rows.length > total)) fail('qiqi_invalid_page');
+    const items = rows.map(project);
+    return { items, total, nextOffset: items.length && offset + items.length < total ? offset + items.length : null };
   }
 
   async function get<T extends EntityLabel>(objectType: 'User' | 'Department', id: unknown,
     project: (row: unknown) => T): Promise<T | null> {
     validateId(id);
-    const page = await list(objectType, { offset: 0, limit: 2 }, project, `id = '${id}'`);
+    const page = await list(objectType, { offset: 0, limit: 2 }, project, { criteriaStr: 'id = :id', variables: { id } });
     if (page.total > 1 || page.items.some(row => row.id !== id)) fail('qiqi_identity_mismatch');
     return page.items[0] ?? null;
   }
 
   async function getLoginPerson(id: unknown): Promise<Person | null> {
     validateId(id);
-    const page = await list('User', { offset: 0, limit: 2 }, person, `id = '${id}'`, true, LOGIN_USER_FIELDS);
+    const page = await list('User', { offset: 0, limit: 2 }, person, { criteriaStr: 'id = :id', variables: { id } }, true, LOGIN_USER_FIELDS);
     if (page.total > 1 || page.items.some(row => row.id !== id)) fail('qiqi_identity_mismatch');
     return page.items[0] ? { ...page.items[0], isLoginUser: true } : null;
   }
 
   /**
    * 按稳定 ID 批量读取，供"只回显已绑定条目"使用。
-   *
-   * 页面只需要已绑定那几条的外部名称，此前却为此**串行翻页扫描整个 ERP 目录**
-   * （100 条一页，1135 人即 12 次往返），绑定数远小于目录规模时是纯浪费。
-   * 这里把 ID 合并进一条 criteriaStr 查询：单块 100 个 ID，与接口单页上限一致，
-   * 因此请求数恒不多于原来的全量翻页，而常见情形（少量绑定）只需一次。
    */
   async function getMany<T extends EntityLabel>(objectType: 'User' | 'Department', ids: readonly unknown[],
     project: (row: unknown) => T): Promise<Map<string, T>> {
@@ -218,7 +232,7 @@ export function createDirectory({ getToken, fetchImpl = fetch }: Options) {
     for (let start = 0; start < unique.length; start += ID_CHUNK) {
       const chunk = unique.slice(start, start + ID_CHUNK);
       const page = await list(objectType, { offset: 0, limit: chunk.length }, project,
-        chunk.map(value => `id = '${value}'`).join(' or '));
+        { criteriaStr: 'id in :ids', variables: { ids: chunk } });
       for (const row of page.items) {
         // 只接受本次请求范围内的 ID，且不允许重复，避免上游错配被当成正常回显。
         if (!requested.has(row.id) || found.has(row.id)) fail('qiqi_identity_mismatch');

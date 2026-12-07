@@ -1,5 +1,6 @@
 import readCustomerBusiness from './functions/read-customer-business.server.js';
 import { getCurrentUserErpSession } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { readErpCustomersById } from './business-view.js';
 import { financialRow, financialId } from './customer-financial-data.js';
 import { projectCustomerBusiness, resolveCustomerBusinessSubject, type CustomerBusinessInput } from './customer-business-action.js';
@@ -20,16 +21,15 @@ export async function readCustomerBusinessAction(input: CustomerBusinessInput) {
     query: async keyword => {
       const safe = escapeLike(keyword);
       if (!safe) return { items: [], hasMore: false };
-      const res = await erp('/v2/list', {
+      const { list: rawList, total: count } = await queryErpList(erp, {
         objectType: 'Customer',
         fields: ['id', 'code', 'name'],
-        criteriaStr: `(name like '%${safe}%' or code like '%${safe}%')`,
+        criteriaStr: '(name like :kw or code like :kw)',
+        variables: { kw: `%${safe}%` },
         firstResult: 0,
         maxResult: 6,
-        page: true,
-      }) as { data?: { list?: unknown; page?: { count?: unknown } } };
-      const list = Array.isArray(res.data?.list) ? res.data!.list.map(financialRow) : [];
-      const count = typeof res.data?.page?.count === 'number' ? res.data.page.count : list.length;
+      });
+      const list = rawList.map(financialRow);
       const items = list.slice(0, 5).map(row => ({
         id: financialId(row.id),
         code: typeof row.code === 'string' ? row.code.trim() : '',

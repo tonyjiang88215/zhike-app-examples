@@ -128,7 +128,7 @@ test('FIT-PWAI-005 正式Page→Guest对话→服务端指标与图形→原地�
     assert.equal(f.requests.at(-1).references[0].snapshot.level, 'task');
     assert.equal(f.requests.at(-1).references[0].snapshot.projectId, 'p1');
     assert.equal(f.nodes().find(n => n.type === 'ConversationRoot').props.bindingId, binding);
-    assert.ok(f.erp.calls.every(x => x.path === '/v2/list')); assert.deepEqual(f.errors, []);
+    assert.ok(f.erp.calls.every(x => x.path === '/erx/api/v1/graphql')); assert.deepEqual(f.errors, []);
   } finally { f.dispose(); }
 });
 
@@ -356,6 +356,6 @@ test('FIT-PWAI-001 经营概况实际读取→Guest依据展示，口径保留�
     assert.equal(f.requests.length,1);
     await f.result({...value,projectId:'p2'},'read-project');
     assert.equal(f.nodes().some(n=>n.type==='NativeDOM'&&n.props.label==='项目回答依据'),false);
-    assert.ok(f.erp.calls.every(x=>x.path==='/v2/list'));assert.deepEqual(f.errors,[]);
+    assert.ok(f.erp.calls.every(x=>x.path==='/erx/api/v1/graphql'));assert.deepEqual(f.errors,[]);
   } finally { f.dispose(); }
 });

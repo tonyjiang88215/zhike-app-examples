@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { ZHIKE_API_ORIGIN, ZHIKE_OPEN_API_BASE } from '../src/server/platform-endpoints.ts';
 import { ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
+import { gqlListResult, parseGraphqlListQuery, v1Ok } from './helpers/graphql-mock.mjs';
 
 const OPEN_API_PATH = new URL(ZHIKE_OPEN_API_BASE).pathname;
 
@@ -17,7 +18,7 @@ async function functionUnderTest(name) {
 
 const preview = await functionUnderTest('preview-member-rule-mappings');
 const confirm = await functionUnderTest('confirm-member-rule-mapping');
-const envelope = list => Response.json({ json: JSON.stringify({ data: { page: { count: list.length }, list }, errors: [] }) });
+const envelope = list => v1Ok(gqlListResult(list));
 const person = (id, name, disabledTime = null, mobile = null, email = null) => ({ id, name, code: id,
   statusId: 'UserStatus.incumbent', isBizUser: true, mobile, email, disabledTime, department: null });
 
@@ -39,16 +40,20 @@ function fixture() {
       if (state.idpsOffline) throw new Error('erp_offline');
       return Response.json({ tenant_id: state.tenantId, tenant_name: '企企租户' });
     }
-    if (target.pathname === '/v2/list') {
-      const query = JSON.parse(JSON.parse(init.body).json);
+    if (target.pathname === '/erx/api/v1/graphql') {
+      const query = parseGraphqlListQuery(JSON.parse(init.body));
       if (query.objectType !== 'User') throw new Error('unexpected_erp_object');
       let rows = state.people;
-      const exact = /id = '([^']+)'/u.exec(query.criteriaStr ?? '');
-      const exactRule = /(name|mobile|email) = '([^']+)'/u.exec(query.criteriaStr ?? '');
-      const search = /name like '%([^']+)%'/u.exec(query.criteriaStr ?? '');
-      if (exact) rows = rows.filter(item => item.id === exact[1]);
-      else if (exactRule) rows = rows.filter(item => item[exactRule[1]] === exactRule[2]);
-      else if (search) rows = rows.filter(item => item.name.includes(search[1]));
+      const value = query.variables.value ?? query.variables.id;
+      const search = query.variables.searchPattern?.replace(/^%|%$/g, '');
+      const exactRule = /(name|mobile|email) = :value/u.exec(query.criteriaStr ?? '');
+      if (query.criteriaStr?.includes('id = :id') && typeof value === 'string') {
+        rows = rows.filter(item => item.id === value);
+      } else if (exactRule && typeof value === 'string') {
+        rows = rows.filter(item => item[exactRule[1]] === value);
+      } else if (search) {
+        rows = rows.filter(item => item.name.includes(search));
+      }
       return envelope(rows.slice(query.firstResult, query.firstResult + query.maxResult));
     }
     if (target.origin !== ZHIKE_API_ORIGIN) throw new Error(`unexpected_origin:${target.origin}`);

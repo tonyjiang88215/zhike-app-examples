@@ -1,15 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {compileQiqiErpSelection, queryQiqiErpList} from './helpers/runtime-sdk.mjs';
 const require=createRequire(new URL('../package.json',import.meta.url)),{build}=require('esbuild');
 const built=await build({entryPoints:[new URL('../src/server/operating-economics-cache.ts',import.meta.url).pathname],bundle:true,write:false,format:'cjs',platform:'neutral',external:['@77-zhike/app-sdk/server'],plugins:[{name:'ports',setup(p){p.onResolve({filter:/\/(erp-api|customer-mapping|zhike-open-api|project-economics)\.js$/},a=>({path:a.path.split('/').at(-1),external:true}));}}]});
 function fixture(count=21){
  const settings=new Map(),storage=new Map(),ttl=[],reports=[];let member='m1',mappingRevision=1,admin=true,visible=Array.from({length:count},(_,i)=>({id:`p${i}`,code:`XM${i}`,name:`项目${i}`,customerId:i%2?'c1':undefined,progressRate:0.35}));
- const sdk={getCurrentUser:()=>({workspaceMemberId:member}),getWorkspaceConnection:()=>({id:'connection',generation:'g1'}),requireWorkspaceAdmin:async()=>{if(!admin)throw new Error('forbidden');},
+ const sdk={compileQiqiErpSelection,queryQiqiErpList,getCurrentUser:()=>({workspaceMemberId:member}),getWorkspaceConnection:()=>({id:'connection',generation:'g1'}),requireWorkspaceAdmin:async()=>{if(!admin)throw new Error('forbidden');},
   getSetting:async key=>settings.get(key)??{key,value:null,revision:0},
   setSetting:async(key,value,{expectedRevision})=>{const old=settings.get(key);if((old?.revision??0)!==expectedRevision)throw new Error('conflict');const saved={key,value:structuredClone(value),revision:(old?.revision??0)+1};settings.set(key,saved);return saved;},
   kv:{get:async key=>storage.get(key)??null,set:async(key,value,opt)=>{storage.set(key,value);ttl.push(opt.ttlInSeconds);},delete:async key=>storage.delete(key)}};
- const modules={'@77-zhike/app-sdk/server':sdk,'erp-api.js':{createWorkspaceMemberErp:async id=>{assert.equal(id,member);return {externalTenantId:'tenant',mapping:{linkId:`link-${member}`,revision:mappingRevision,externalId:`user-${member}`},erp:async(path,payload)=>{assert.equal(path,'/v2/list');return{data:{list:visible,page:{count:visible.length}}};}};}},
+ const modules={'@77-zhike/app-sdk/server':sdk,'erp-api.js':{createWorkspaceMemberErp:async id=>{assert.equal(id,member);return {externalTenantId:'tenant',mapping:{linkId:`link-${member}`,revision:mappingRevision,externalId:`user-${member}`},erp:{async graphql(){return{rows:visible,total:{count:visible.length}};}}};}},
   'customer-mapping.js':{findCustomerSet:async()=>({id:'set'})},'zhike-open-api.js':{listRecords:async()=>({items:[{recordId:'a1',displayLabel:'客户一'}],nextCursor:null}),listLinks:async()=>({items:[{localId:'a1',externalId:'c1'}],nextCursor:null})},
   'project-economics.js':{readProjectEconomics:async input=>{reports.push(input);if(f.onReport)await f.onReport();return{projects:input.projectIds.map(id=>visible.find(p=>p.id===id)),report:{projects:input.projectIds.map(id=>({projectCode:visible.find(p=>p.id===id).code,metrics:{'主营业务收入':100,'主营业务成本':50,'毛利':-10,'收款':0}}))}};}}};
  const m={exports:{}};new Function('require','module','exports',built.outputFiles[0].text)(name=>{assert.ok(modules[name],name);return modules[name];},m,m.exports);

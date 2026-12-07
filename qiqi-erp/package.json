@@ -3,9 +3,6 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "dependencies": {
-    "@77-zhike/qiqi-openapi": "file:./packages/qiqi-openapi"
-  },
   "scripts": {
     "zhike": "zhike",
     "build": "zhike build",

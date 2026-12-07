@@ -1,6 +1,7 @@
 import { lookupLink } from './zhike-api.js';
 import { connectionContext } from './erp-context.js';
-import { erp } from './erp-api.js';
+import { getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
 import { invocationLinks, writeKey } from './idempotency.js';
 import { zhike } from './zhike-api.js';
@@ -42,9 +43,15 @@ async function readLocalName(localId: string) {
 
 async function readErpName(externalId: string) {
   const id = identity(externalId);
-  const result = await erp('/v2/list', {objectType:'Customer',criteriaStr:`id = '${id}'`,
-    fields:['id','name'],firstResult:0,maxResult:2,page:true});
-  const rows = result.data?.list;
+  const { list: rows } = await queryErpList<{ id?: unknown; name?: unknown }>(getWorkspaceErp(), {
+    objectType: 'Customer',
+    criteriaStr: 'id = :id',
+    variables: { id },
+    fields: ['id', 'name'],
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
   if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== id) throw new Error('erp_customer_unavailable');
   if (typeof rows[0].name !== 'string' || !rows[0].name.trim()) throw new Error('erp_customer_name_missing');
   return rows[0].name.trim();
@@ -57,7 +64,10 @@ export async function syncCustomerName(localId: string, invocationId: string) {
   if (!link) return {ignored:'unmapped_customer'};
   const localName = await readLocalName(localId);
   if (await readErpName(link.externalId) === localName) return {changed:false};
-  await erp('/v2/update', {objectType:'Customer',data:{id:identity(link.externalId),name:localName}});
+  await getWorkspaceErp().patchObject('Customer', identity(link.externalId), {
+    data: { name: localName },
+    ignoreWarning: true,
+  });
   if (await readErpName(link.externalId) !== localName) throw new Error('erp_customer_name_readback_mismatch');
   console.warn('qiqi_customer_name_result',{direction:'local',localId,externalId:link.externalId,changed:true});
   return {changed:true};

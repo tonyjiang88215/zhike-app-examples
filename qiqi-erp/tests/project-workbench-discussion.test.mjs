@@ -10,7 +10,7 @@ test('FIT-PW-002 选择依据由服务器重读，内部补充待核实，客户
   const client = await prepareProjectDiscussion({ projectId: 'p1', audience: 'customer', selectedIds: ['stage:s1'], note: '未核实内部补充' });
   const c = packet(client), bytes = JSON.stringify(c);
   assert.ok(!bytes.includes('未核实内部补充')); assert.ok(!bytes.includes('plannedHours')); assert.ok(!bytes.includes('effectiveHours')); assert.ok(!bytes.includes('客户提出补充范围')); assert.equal(c.audience, 'customer');
-  assert.notEqual(internal.scenario, client.scenario); assert.equal(f.port.identities, 2); assert.ok(f.calls.every(call => call.path === '/v2/list'));
+  assert.notEqual(internal.scenario, client.scenario); assert.equal(f.port.identities, 2); assert.ok(f.calls.every(call => call.path === '/erx/api/v1/graphql'));
 });
 test('FIT-PW-002 伪造选择、额外数据及来源失权不能获得旧背景', async () => {
   fixture();

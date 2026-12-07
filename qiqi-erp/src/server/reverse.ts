@@ -1,7 +1,8 @@
 import { readErpContact, readLocalContact } from './contact-delete.js';
 import { invocationLinks, writeKey } from './idempotency.js';
 import { kv } from '@77-zhike/app-sdk/server';
-import { erp } from './erp-api.js';
+import { getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
 import { ERP_EXTERNAL_OBJECT_TYPE, ERP_EXTERNAL_SYSTEM_CODE } from './erp/external-identity.js';
 import { listLinkSets, lookupLink, zhike } from './zhike-api.js';
@@ -42,9 +43,17 @@ async function resolveErpOwner(ownerUserId: string, tenant: string, externalId: 
 }
 async function readErp(objectType: string, id: string, fields: string[]) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw new Error('erp_identity_invalid');
-  const result = await erp('/v2/list', {objectType, criteriaStr: `id = '${id}'`, fields, firstResult:0, maxResult:2, page:true});
-  if (!Array.isArray(result.data?.list) || result.data.list.length !== 1 || result.data.list[0].id !== id) throw new Error('erp_object_unavailable');
-  return result.data.list[0];
+  const { list: rows } = await queryErpList<Record<string, unknown>>(getWorkspaceErp(), {
+    objectType,
+    criteriaStr: 'id = :id',
+    variables: { id },
+    fields,
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
+  if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== id) throw new Error('erp_object_unavailable');
+  return rows[0];
 }
 export async function reverseCustomer(externalId: string, tenant: string, invocationId: string) {
   const { createLinkSet, createLink } = invocationLinks(invocationId);

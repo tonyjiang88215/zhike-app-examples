@@ -25,7 +25,7 @@ test('FIT-PWAI-004 同名人员按真实ID过滤，指标与图表先过滤再�
   assert.deepEqual(selected.rows.map(r => r.source.id), ['task:t2']);
   assert.equal(selected.ownerName, '同名人员');
   assert.equal(selected.presentation, 'table');
-  assert.ok(f.calls.every(c => c.path === '/v2/list'));
+  assert.ok(f.calls.every(c => c.path === '/erx/api/v1/graphql'));
 });
 test('FIT-PWAI-004 单条记录范围与表达变化保持数值、顺序及来源，拒绝伪造', async () => {
   peopleFixture();

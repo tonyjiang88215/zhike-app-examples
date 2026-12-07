@@ -28,8 +28,25 @@ const { reportSectionKeys, requiredReportSections } = await loadBundledModule(
   'src/shared/operating-report.ts',
 );
 
-const qiqiEnvelope = data => Response.json({ json: JSON.stringify({ data }) });
-const parseQiqiPayload = init => JSON.parse(JSON.parse(String(init?.body ?? '{}')).json);
+const gqlOk = (rows, total) => Response.json({
+  success: true,
+  data: {
+    rows,
+    ...(total === undefined ? {} : { total: { count: total } }),
+  },
+  requestId: 'req-test',
+});
+const parseQiqiPayload = init => {
+  const raw = JSON.parse(String(init?.body ?? '{}'));
+  const query = String(raw.query ?? '');
+  const m = /\brows:\s*([A-Za-z0-9_]+)\s*\(/.exec(query);
+  const critMatch = query.match(/criteriaStr:\s*"((?:[^"\\]|\\.)*)"/);
+  return {
+    objectType: m?.[1] ?? '',
+    criteriaStr: critMatch ? JSON.parse(`"${critMatch[1]}"`) : '',
+    variables: raw.variables ?? {},
+  };
+};
 
 test('纯 ERX 经营地图：优先扫描生效合同、多币种严格不混算、超限优雅降级且缓存按身份隔离', async () => {
   const originalFetch = globalThis.fetch;
@@ -58,91 +75,80 @@ test('纯 ERX 经营地图：优先扫描生效合同、多币种严格不混算
     erpListCalls += 1;
     const body = parseQiqiPayload(init);
     if (body.objectType === 'ArContract') {
-      if (String(body.criteriaStr).includes('BillStatus.effective')) {
-        return qiqiEnvelope({
-          page: { count: 3 },
-          list: [
-            {
-              id: 'c-cny-1',
-              customerId: 'cust-1',
-              code: 'HT-001',
-              name: '单币种生效合同',
-              originAmount: 100000,
-              originReceiptAmount: 40000,
-              originInvoiceAmount: 60000,
-              currency: { id: 'cur-cny', code: 'CNY', name: '人民币' },
-              arContractSettlementItems: [
-                {
-                  id: 'st-overdue',
-                  settlementDate: '2024-01-15',
-                  originAmount: 60000,
-                  originReceiptAmount: 40000,
-                },
-                {
-                  id: 'st-future',
-                  settlementDate: '2099-12-31',
-                  originAmount: 40000,
-                  originReceiptAmount: 0,
-                },
-              ],
-            },
-            {
-              id: 'c-multi-1',
-              customerId: 'cust-2',
-              code: 'HT-002',
-              name: '人民币合同',
-              originAmount: 50000,
-              originReceiptAmount: 10000,
-              originInvoiceAmount: 10000,
-              currency: { id: 'cur-cny', code: 'CNY', name: '人民币' },
-              arContractSettlementItems: [],
-            },
-            {
-              id: 'c-multi-2',
-              customerId: 'cust-2',
-              code: 'HT-003',
-              name: '美元合同',
-              originAmount: 8000,
-              originReceiptAmount: 0,
-              originInvoiceAmount: 0,
-              currency: { id: 'cur-usd', code: 'USD', name: '美元' },
-              arContractSettlementItems: [],
-            },
-          ],
-        });
-      }
-      // 模拟历史已结案合同远超上限（5,000 份），验证不会导致首页抛异常崩溃而是标记 truncated。
-      return qiqiEnvelope({
-        page: { count: 5000 },
-        list: [
+      if (body.variables?.billStatus === 'BillStatus.effective') {
+        return gqlOk([
           {
-            id: 'c-closed-1',
+            id: 'c-cny-1',
             customerId: 'cust-1',
-            code: 'HT-CLOSED-001',
-            name: '历史结案合同',
-            originAmount: 20000,
-            originReceiptAmount: 20000,
-            originInvoiceAmount: 20000,
+            code: 'HT-001',
+            name: '单币种生效合同',
+            originAmount: 100000,
+            originReceiptAmount: 40000,
+            originInvoiceAmount: 60000,
+            currency: { id: 'cur-cny', code: 'CNY', name: '人民币' },
+            arContractSettlementItems: [
+              {
+                id: 'st-overdue',
+                settlementDate: '2024-01-15',
+                originAmount: 60000,
+                originReceiptAmount: 40000,
+              },
+              {
+                id: 'st-future',
+                settlementDate: '2099-12-31',
+                originAmount: 40000,
+                originReceiptAmount: 0,
+              },
+            ],
+          },
+          {
+            id: 'c-multi-1',
+            customerId: 'cust-2',
+            code: 'HT-002',
+            name: '人民币合同',
+            originAmount: 50000,
+            originReceiptAmount: 10000,
+            originInvoiceAmount: 10000,
             currency: { id: 'cur-cny', code: 'CNY', name: '人民币' },
             arContractSettlementItems: [],
           },
-        ],
-      });
+          {
+            id: 'c-multi-2',
+            customerId: 'cust-2',
+            code: 'HT-003',
+            name: '美元合同',
+            originAmount: 8000,
+            originReceiptAmount: 0,
+            originInvoiceAmount: 0,
+            currency: { id: 'cur-usd', code: 'USD', name: '美元' },
+            arContractSettlementItems: [],
+          },
+        ], 3);
+      }
+      // 模拟历史已结案合同远超上限（5,000 份），验证不会导致首页抛异常崩溃而是标记 truncated。
+      return gqlOk([
+        {
+          id: 'c-closed-1',
+          customerId: 'cust-1',
+          code: 'HT-CLOSED-001',
+          name: '历史结案合同',
+          originAmount: 20000,
+          originReceiptAmount: 20000,
+          originInvoiceAmount: 20000,
+          currency: { id: 'cur-cny', code: 'CNY', name: '人民币' },
+          arContractSettlementItems: [],
+        },
+      ], 5000);
     }
     if (body.objectType === 'Project') {
-      return qiqiEnvelope({
-        page: { count: 1 },
-        list: [{ id: 'proj-only', customerId: 'cust-3' }],
-      });
+      return gqlOk([{ id: 'proj-only', customerId: 'cust-3' }], 1);
     }
     if (body.objectType === 'Customer') {
-      return qiqiEnvelope({
-        list: [
-          { id: 'cust-1', code: 'C001', name: '华北制造集团' },
-          { id: 'cust-2', code: 'C002', name: '跨国贸易科技' },
-          { id: 'cust-3', code: 'C003', name: '纯立项客户' },
-        ],
-      });
+      return gqlOk([
+        { id: 'cust-1', code: 'C001', name: '华北制造集团' },
+        { id: 'cust-2', code: 'C002', name: '跨国贸易科技' },
+        { id: 'cust-3', code: 'C003', name: '纯立项客户' },
+      ]);
     }
     throw new Error(`unexpected_object:${body.objectType}`);
   };
@@ -228,23 +234,24 @@ test('经营利润报表缓存严格按成员身份个人 KV 隔离，不写 App
         headers: { 'content-type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
       });
     }
-    if (target.endsWith('/v2/reportdefinition')) {
-      return Response.json({ data: JSON.stringify('https://download.77hub.com/report.xlsx') });
+    if (/\/erx\/api\/v1\/reports\/[^/]+\/query$/.test(target)) {
+      return Response.json({
+        success: true,
+        data: { downloadUrl: 'https://download.77hub.com/report.xlsx' },
+        requestId: 'req-rpt',
+      });
     }
     // Project 列表与客户查询：fixture 中包含 PJ-001
-    return qiqiEnvelope({
-      page: { count: 1 },
-      list: [
-        {
-          id: 'proj-1',
-          code: 'PJ-001',
-          name: '核心交付项目',
-          customerId: null,
-          progressRate: 0.6,
-          stages: [],
-        },
-      ],
-    });
+    return gqlOk([
+      {
+        id: 'proj-1',
+        code: 'PJ-001',
+        name: '核心交付项目',
+        customerId: null,
+        progressRate: 0.6,
+        stages: [],
+      },
+    ], 1);
   };
 
   try {
@@ -280,43 +287,40 @@ test('readCustomerBusinessView 直接按企企 Customer.id 读取客户项目与
   globalThis.fetch = async (_url, init) => {
     const body = parseQiqiPayload(init);
     if (body.objectType === 'Customer') {
-      return qiqiEnvelope({ list: [{ id: 'cust-10', code: 'C010', name: '智能装备客户' }] });
+      return gqlOk([{ id: 'cust-10', code: 'C010', name: '智能装备客户' }]);
     }
     if (body.objectType === 'Project') {
-      return qiqiEnvelope({ page: { count: 0 }, list: [] });
+      return gqlOk([], 0);
     }
     if (body.objectType === 'ArContract') {
-      return qiqiEnvelope({
-        page: { count: 2 },
-        list: [
-          {
-            id: 'ar-10',
-            billTypeId: 'ArContract',
-            customerId: 'cust-10',
-            billStatus: 'BillStatus.effective',
-            code: 'AR-010',
-            name: '年度运维合同',
-            originAmount: 120000,
-            originReceiptAmount: 30000,
-            originInvoiceAmount: 50000,
-            currency: { id: 'cny', code: 'CNY', name: '人民币' },
-            arContractSettlementItems: [],
-          },
-          {
-            id: 'ar-10-usd',
-            billTypeId: 'ArContract',
-            customerId: 'cust-10',
-            billStatus: 'BillStatus.effective',
-            code: 'AR-010-USD',
-            name: '海外维保合同',
-            originAmount: 5000,
-            originReceiptAmount: 0,
-            originInvoiceAmount: 0,
-            currency: { id: 'usd', code: 'USD', name: '美元' },
-            arContractSettlementItems: [],
-          },
-        ],
-      });
+      return gqlOk([
+        {
+          id: 'ar-10',
+          billTypeId: 'ArContract',
+          customerId: 'cust-10',
+          billStatus: 'BillStatus.effective',
+          code: 'AR-010',
+          name: '年度运维合同',
+          originAmount: 120000,
+          originReceiptAmount: 30000,
+          originInvoiceAmount: 50000,
+          currency: { id: 'cny', code: 'CNY', name: '人民币' },
+          arContractSettlementItems: [],
+        },
+        {
+          id: 'ar-10-usd',
+          billTypeId: 'ArContract',
+          customerId: 'cust-10',
+          billStatus: 'BillStatus.effective',
+          code: 'AR-010-USD',
+          name: '海外维保合同',
+          originAmount: 5000,
+          originReceiptAmount: 0,
+          originInvoiceAmount: 0,
+          currency: { id: 'usd', code: 'USD', name: '美元' },
+          arContractSettlementItems: [],
+        },
+      ], 2);
     }
     throw new Error(`unexpected_object:${body.objectType}`);
   };
@@ -361,24 +365,22 @@ test('经营报告固定三章（不含 CRM 章），客户实单取证支持 co
   globalThis.fetch = async (_url, init) => {
     const body = parseQiqiPayload(init);
     if (body.objectType === 'Customer') {
-      return qiqiEnvelope({ list: [{ id: 'cust-99', code: 'C099', name: '重点回款客户' }] });
+      return gqlOk([{ id: 'cust-99', code: 'C099', name: '重点回款客户' }]);
     }
     if (body.objectType === 'ReceiptItem') {
-      return qiqiEnvelope({
-        list: [
-          {
-            id: 'rcpt-item-1',
-            originRcAmount: 50000,
-            rcCurrency: { id: 'cny', code: 'CNY', name: '人民币' },
-            receipt: {
-              id: 'rcpt-1',
-              code: 'SK-2026-01',
-              billStatus: 'BillStatus.effective',
-              businessDate: '2026-11-28',
-            },
+      return gqlOk([
+        {
+          id: 'rcpt-item-1',
+          originRcAmount: 50000,
+          rcCurrency: { id: 'cny', code: 'CNY', name: '人民币' },
+          receipt: {
+            id: 'rcpt-1',
+            code: 'SK-2026-01',
+            billStatus: 'BillStatus.effective',
+            businessDate: '2026-11-28',
           },
-        ],
-      });
+        },
+      ]);
     }
     throw new Error(`unexpected_object:${body.objectType}`);
   };

@@ -1,5 +1,6 @@
 import { getCurrentUser, kv } from '@77-zhike/app-sdk/server';
 import { getCurrentUserErpSession, type CurrentUserErpRequest } from './erp-api.js';
+import { queryQiqiErpList as queryErpList, type QiqiErpFieldSpec as ErpFieldSpec } from '@77-zhike/app-sdk/server';
 import { readErpCustomersById, RECEIVABLE_CONTRACT_FIELDS } from './business-view.js';
 import { parseBusinessCurrency, parseBusinessDate } from './business-data.js';
 import { financialAmount, financialId, financialRow } from './customer-financial-data.js';
@@ -62,8 +63,9 @@ function addCents(a: number, b: number) {
 async function scanBoundedRows(
   erp: CurrentUserErpRequest,
   objectType: 'ArContract' | 'Project',
-  fields: readonly unknown[],
+  fields: readonly ErpFieldSpec[],
   criteriaStr: string,
+  variables: Record<string, unknown>,
   budget: number,
 ): Promise<{ rows: Record<string, unknown>[]; total: number; truncated: boolean }> {
   const rows: Record<string, unknown>[] = [];
@@ -73,22 +75,20 @@ async function scanBoundedRows(
 
   while (rows.length < budget) {
     const batchMax = Math.min(PAGE_SIZE, budget - rows.length);
-    const res = (await erp('/v2/list', {
+    const { list: page, total: count } = await queryErpList(erp, {
       objectType,
       fields,
       criteriaStr,
+      variables,
       firstResult,
       maxResult: batchMax,
-      page: true,
-    })) as { data?: { list?: unknown; page?: { count?: unknown } } };
-    const page = res.data?.list;
-    const count = res.data?.page?.count;
+    });
     if (!Array.isArray(page) || page.length > batchMax) {
       throw new Error(
         objectType === 'ArContract' ? 'qiqi_operating_contract_page_invalid' : 'qiqi_operating_project_page_invalid',
       );
     }
-    if (typeof count === 'number' && Number.isFinite(count)) {
+    if (Number.isSafeInteger(count)) {
       total = count;
     }
     for (const item of page) rows.push(financialRow(item));
@@ -108,7 +108,7 @@ async function scanBoundedRows(
 }
 
 /**
- * 直接从企企 ERP OpenAPI v2 读取当前成员可见的客户目录与正向应收合同快照。
+ * 直接从企企 ERP `/erx/api/v1/graphql` 读取当前成员可见的客户目录与正向应收合同快照。
  * - 零 CRM 对象与零 LinkSet 依赖；
  * - 优先完整扫描生效中（`BillStatus.effective`）单据，再在预算内补充已结案（`BillStatus.closed`）单据；超限时优雅降级标注 `truncated` 而非令首页崩溃；
  * - 多币种客户严格不混加（金额置为 null 保留目录与合同笔数）；
@@ -146,7 +146,9 @@ export async function readOperatingMap(
   }
 
   const erp = session.erp;
-  const customerFilter = options.accountId ? `customerId = '${financialId(options.accountId)}' and ` : '';
+  const scopedCustomerId = options.accountId ? financialId(options.accountId) : null;
+  const customerPrefix = scopedCustomerId ? 'customerId = :customerId and ' : '';
+  const baseVars = scopedCustomerId ? { customerId: scopedCustomerId } : {};
 
   const [contractScan, projectScan] = await Promise.all([
     (async () => {
@@ -154,7 +156,8 @@ export async function readOperatingMap(
         erp,
         'ArContract',
         RECEIVABLE_CONTRACT_FIELDS,
-        `${customerFilter}billStatus = 'BillStatus.effective'`,
+        `${customerPrefix}billStatus = :billStatus`,
+        { ...baseVars, billStatus: 'BillStatus.effective' },
         maxContracts,
       );
       if (effective.rows.length >= maxContracts) {
@@ -168,7 +171,8 @@ export async function readOperatingMap(
         erp,
         'ArContract',
         RECEIVABLE_CONTRACT_FIELDS,
-        `${customerFilter}billStatus = 'BillStatus.closed'`,
+        `${customerPrefix}billStatus = :billStatus`,
+        { ...baseVars, billStatus: 'BillStatus.closed' },
         maxContracts - effective.rows.length,
       );
       return {
@@ -181,7 +185,8 @@ export async function readOperatingMap(
       erp,
       'Project',
       ['id', 'customerId'],
-      `${customerFilter}(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')`,
+      `${customerPrefix}billStatus in :activeStatuses`,
+      { ...baseVars, activeStatuses: ['BillStatus.effective', 'BillStatus.closed'] },
       MAX_PROJECTS,
     ),
   ]);

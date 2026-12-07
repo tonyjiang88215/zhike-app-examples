@@ -1,20 +1,19 @@
 import { requireWorkspaceAdmin } from '@77-zhike/app-sdk/server';
-import { erp } from '../erp-api.js';
+import { getWorkspaceErp } from '../erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 
 export type CustomerCategoryOption = { value: string; label: string };
 
 const CODE = /^[A-Za-z0-9_.-]{1,100}$/;
 
-function literal(value: string) {
+function searchValue(value: string) {
   if (value.length > 128 || /[\\%_\x00-\x1f\x7f]/u.test(value)) {
     throw new Error('customer_category_query_invalid');
   }
-  return value.trim().replaceAll("'", "''");
+  return value.trim();
 }
 
-function parseRows(value: unknown): CustomerCategoryOption[] {
-  const rows = value && typeof value === 'object'
-    ? (value as { data?: { list?: unknown } }).data?.list : null;
+function parseRows(rows: unknown): CustomerCategoryOption[] {
   if (!Array.isArray(rows) || rows.length > 100) throw new Error('customer_category_response_invalid');
   return rows.map(value => {
     const row = value && typeof value === 'object' ? value as Record<string, unknown> : {};
@@ -35,19 +34,27 @@ export async function readCustomerCategoryOptions(input: {
   if (input.code !== undefined && !CODE.test(input.code)) {
     throw new Error('customer_category_query_invalid');
   }
-  const search = input.query === undefined ? '' : literal(input.query);
-  const criteria = [
-    input.code ? `code = '${input.code}'` : search ? `(name like '%${search}%' or code like '%${search}%')` : null,
-    'isDisabled != true',
-  ].filter(Boolean).join(' and ');
-  const items = parseRows(await erp('/v2/list', {
+  const search = input.query === undefined ? '' : searchValue(input.query);
+  const clauses: string[] = [];
+  const variables: Record<string, unknown> = {};
+  if (input.code) {
+    clauses.push('code = :code');
+    variables.code = input.code;
+  } else if (search) {
+    clauses.push('(name like :searchPattern or code like :searchPattern)');
+    variables.searchPattern = `%${search}%`;
+  }
+  clauses.push('isDisabled != true');
+  const { list } = await queryErpList(getWorkspaceErp(), {
     objectType: 'CustomerCategory',
     fields: ['id', 'code', 'name', 'isDisabled'],
-    criteriaStr: criteria,
+    criteriaStr: clauses.join(' and '),
+    variables,
     firstResult: 0,
     maxResult: input.code ? 2 : 100,
-    page: true,
-  }));
+    includeTotal: false,
+  });
+  const items = parseRows(list);
   if (input.code && (items.length > 1 || (items[0] && items[0].value !== input.code))) {
     throw new Error('customer_category_response_invalid');
   }

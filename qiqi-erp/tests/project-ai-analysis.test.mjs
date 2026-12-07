@@ -61,7 +61,7 @@ test('FIT-PWAI-004 阶段与任务累计工时分层计算；期间只裁剪业�
   assert.deepEqual(tasks.metrics.map(m => m.value ?? null), [24, 28, 4]);
   assert.equal(tasks.rows[0].source.id, 'task:t1');
   assert.deepEqual((await service.analyzeAssistantProject({ ...scope, view: 'effort', period: 'all' })).metrics, stages.metrics);
-  assert.ok(f.calls.every(c => c.path === '/v2/list'));
+  assert.ok(f.calls.every(c => c.path === '/erx/api/v1/graphql'));
 });
 
 test('FIT-PWAI-004 缺失不是零；部分总额不冒充完整投入', async () => {

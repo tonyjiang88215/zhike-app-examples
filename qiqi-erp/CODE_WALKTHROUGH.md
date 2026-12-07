@@ -14,8 +14,7 @@ src/server/preproject.ts            商机预立项与项目关联
 src/server/mappings/*               人员、部门、客户 Link
         ↓
 src/server/erp-api.ts               Workspace/个人企企客户端分流
-src/server/erp/*                    企企目录、标准字段配置与查询模型
-packages/qiqi-openapi/*             无智客依赖的企企 OAuth2/OpenAPI 客户端
+src/server/erp/*                    企企目录、标准字段配置、`/idps/userinfo` 客户端封装与查询模型
 ```
 
 App 代码不直接修改智客产品逻辑。产品 Host 只负责根据 App manifest 投影 Settings、Widget、Section、Tab 和 Dialog；所有企企业务逻辑留在 `built-in-apps/qiqi-erp`。
@@ -106,7 +105,7 @@ Workspace Connection 必须在 Developer Console 选择 OIDC。平台仍用标�
 1. 管理员门禁和输入校验。
 2. 读取商机及关联客户，解析客户 Link。
 3. 按外部引用查询既有 Project，避免重复创建。
-4. 没有既有项目时调用 `/v2/add` 创建 `BillStatus.draft` 草稿。
+4. 没有既有项目时调用 `createObject('Project', { data, saveAsDraft: true, ignoreWarning: true })` 创建 `BillStatus.draft` 草稿。
 5. 响应超时或结果未知时只回查，不盲目第二次新增。
 6. 回读必须同时匹配客户、单据类型、业务类型、草稿状态和外部身份。
 7. 最后建立精确 Opportunity/Project Link；Link 失败后的下一次请求只补 Link。
@@ -126,18 +125,15 @@ Workspace Connection 必须在 Developer Console 选择 OIDC。平台仍用标�
 
 客户同步默认关闭。后台事件只在持久开关和两端订阅都完整时处理；关闭先阻断业务事件，再清理订阅，保留已有客户 Link。
 
-## 7. 企企客户端包
+## 7. 企企 `/erx/api/v1` 客户端封装
 
-`packages/qiqi-openapi` 是可复用的低层包：
+`src/server/erp/client.ts` 基于 `@77-zhike/app-sdk/server` 的 `createQiqiErpClient` 与 `queryQiqiErpList` 封装企企交互：
 
-- 不依赖智客 SDK。
-- 不保存 token，每次请求调用注入的 `getAccessToken()`。
+- 由平台 SDK 原生解析单层 JSON 信封（`success/data/error/requestId`）并脱敏错误。
+- `client.ts` 保留对 IDPS `/idps/userinfo` 的租户、路由集群与人员身份核对（`readTenantIdentity`、`readTenantRoutingIdentity`、`readUserIdentity`）。
+- 列表查询统一通过 SDK `queryQiqiErpList`（参数化 `$var: Object!` + `bindVars` + `variables`）调用 `/erx/api/v1/graphql`，禁止单引号字面量拼接。
 - 只接受 HTTPS origin、手动拒绝重定向、限制响应体和超时。
-- 展开企企 OAuth2 外层 `json` 信封。
-- 把 HTTP、对象权限、业务错误和非法信封分开。
 - 错误摘要会去除 token、Authorization、Secret 和 URL。
-
-App 通过 `scripts/vendor-qiqi-openapi.mjs` 把同一份包源码固定进 Runtime Bundle，测试会检查包源码与 vendor 版本没有漂移。
 
 ## 8. 测试阅读顺序
 

@@ -3,8 +3,8 @@ import test from 'node:test';
 import { build } from 'esbuild';
 
 const fixtures = {
-  'qiqi-openapi/index.js': `export const createQiqiClient = options => ({
-    request: (path, payload) => globalThis.currentUserClientTest.request(options.getAccessToken(), path, payload),
+  'erp/client.js': `export const createQiqiClient = options => ({
+    graphql: body => globalThis.currentUserClientTest.request(options.getAccessToken(), '/erx/api/v1/graphql', body),
     readTenantIdentity: token => globalThis.currentUserClientTest.identity(token ?? options.getAccessToken()),
     readTenantRoutingIdentity: token => globalThis.currentUserClientTest.identity(token ?? options.getAccessToken()),
     readUserIdentity: token => globalThis.currentUserClientTest.identity(token ?? options.getAccessToken()),
@@ -22,9 +22,8 @@ const fixtures = {
 const bundled = await build({ entryPoints: ['src/server/erp-api.ts'], bundle: true, write: false,
   platform: 'node', format: 'esm', plugins: [{ name: 'ports', setup(plugin) {
     plugin.onResolve({ filter: /@77-zhike\/app-sdk\/server$/ }, () => ({ path: 'sdk', namespace: 'fixture' }));
-    plugin.onResolve({ filter: /^@77-zhike\/qiqi-openapi$/ }, () => ({ path: 'qiqi-openapi/index.js', namespace: 'fixture' }));
-    plugin.onResolve({ filter: /(qiqi-openapi\/index|directory|personal-token-exchange|personnel|zhike-open-api)\.js$/ }, args =>
-      ({ path: args.path.includes('qiqi-openapi') ? 'qiqi-openapi/index.js' : args.path.split('/').at(-1), namespace: 'fixture' }));
+    plugin.onResolve({ filter: /(erp\/client|directory|personal-token-exchange|personnel|zhike-open-api)\.js$/ }, args =>
+      ({ path: args.path.endsWith('erp/client.js') ? 'erp/client.js' : args.path.split('/').at(-1), namespace: 'fixture' }));
     plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ contents: args.path === 'sdk'
       ? `export const getCurrentUser = () => globalThis.currentUserClientTest.currentUser;
          export const getWorkspaceConnection = () => globalThis.currentUserClientTest.connection;
@@ -82,7 +81,7 @@ test('当前成员经精确人员映射和登录资格换取个人客户端，�
   const calls = fixture();
   try {
     const client = await getQiqiClientForCurrentUser();
-    await client.request('/v2/list', { objectType: 'Customer' });
+    await client.graphql({ query: 'query { rows: Customer { id } }' });
     assert.deepEqual(calls.exchanges, [{ workspaceIdToken: 'workspace-id-token', externalUserId: 'user-1' }]);
     assert.equal(calls.requests[0].token, 'personal-token');
     assert.notEqual(calls.requests[0].token, 'workspace-token');
@@ -116,7 +115,7 @@ test('个人 token KV 读写不可用时不阻断当前个人身份调用', asyn
   });
   try {
     const client = await getQiqiClientForCurrentUser();
-    await client.request('/v2/list', { objectType: 'Customer' });
+    await client.graphql({ query: 'query { rows: Customer { id } }' });
     assert.equal(calls.exchanges.length, 1);
     assert.equal(calls.requests[0].token, 'personal-token');
     assert.equal(writeAttempts, 1);
@@ -132,7 +131,7 @@ test('企企未返回个人 token 过期时间时不持久化', async () => {
   });
   try {
     const client = await getQiqiClientForCurrentUser();
-    await client.request('/v2/list', { objectType: 'Customer' });
+    await client.graphql({ query: 'query { rows: Customer { id } }' });
     assert.equal(calls.exchanges.length, 1);
     assert.equal(calls.requests[0].token, 'personal-token');
     assert.equal(calls.kvWrites.length, 0);
@@ -202,7 +201,7 @@ test('Workspace OAuth 本身属于当前映射企企人员时可直接复用，�
     externalUserId: token === 'workspace-token' ? 'user-1' : 'unexpected-user' }) });
   try {
     const client = await getQiqiClientForCurrentUser();
-    await client.request('/v2/list', { objectType: 'Customer' });
+    await client.graphql({ query: 'query { rows: Customer { id } }' });
     assert.equal(calls.exchanges.length, 0);
     assert.equal(calls.requests[0].token, 'workspace-token');
   } finally { delete globalThis.currentUserClientTest; }

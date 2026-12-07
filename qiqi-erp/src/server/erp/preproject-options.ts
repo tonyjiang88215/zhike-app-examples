@@ -1,30 +1,29 @@
 import { requireWorkspaceAdmin } from '@77-zhike/app-sdk/server';
-import { erp } from '../erp-api.js';
+import { getWorkspaceErp } from '../erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 
 export type PreprojectOptionKind = 'billType' | 'businessType' | 'category' | 'department';
 export type PreprojectOption = { value: string; label: string };
 
 const DEFINITIONS: Record<Exclude<PreprojectOptionKind, 'businessType'>, {
   objectType: string;
-  criteria?: string;
+  criteria?: { clause: string; variables?: Record<string, unknown> };
   disabledField?: string;
 }> = {
-  billType: { objectType: 'BillType', criteria: "objectType = 'Project'", disabledField: 'isDisabled' },
+  billType: { objectType: 'BillType', criteria: { clause: 'objectType = :billTarget', variables: { billTarget: 'Project' } }, disabledField: 'isDisabled' },
   category: { objectType: 'ProjectCategory', disabledField: 'isDisabled' },
   department: { objectType: 'Department' },
 };
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
 
-function literal(value: string) {
+function searchValue(value: string) {
   if (value.length > 128 || /[\\%_\x00-\x1f\x7f]/u.test(value)) {
     throw new Error('preproject_option_query_invalid');
   }
-  return value.trim().replaceAll("'", "''");
+  return value.trim();
 }
 
-function parseRows(value: unknown): PreprojectOption[] {
-  const rows = value && typeof value === 'object'
-    ? (value as { data?: { list?: unknown } }).data?.list : null;
+function parseRows(rows: unknown): PreprojectOption[] {
   if (!Array.isArray(rows) || rows.length > 50) throw new Error('preproject_option_response_invalid');
   return rows.map(value => {
     const row = value && typeof value === 'object' ? value as Record<string, unknown> : {};
@@ -36,9 +35,7 @@ function parseRows(value: unknown): PreprojectOption[] {
   });
 }
 
-function parseBusinessTypes(value: unknown): PreprojectOption[] {
-  const rows = value && typeof value === 'object'
-    ? (value as { data?: { list?: unknown } }).data?.list : null;
+function parseBusinessTypes(rows: unknown): PreprojectOption[] {
   if (!Array.isArray(rows) || rows.length > 1) throw new Error('preproject_option_response_invalid');
   const items = rows[0] && typeof rows[0] === 'object' && !Array.isArray(rows[0])
     ? (rows[0] as { businessTypes?: unknown }).businessTypes : [];
@@ -75,19 +72,22 @@ export async function readPreprojectOptions(input: {
     || (input.billTypeId !== undefined && !ID.test(input.billTypeId))) {
     throw new Error('preproject_option_query_invalid');
   }
-  const search = input.query === undefined ? '' : literal(input.query);
+  const search = input.query === undefined ? '' : searchValue(input.query);
+  const workspaceErp = getWorkspaceErp();
   if (input.kind === 'businessType') {
     if (!input.billTypeId) return { items: [], nextCursor: null, ...(input.id ? { option: null } : {}) };
-    const items = parseBusinessTypes(await erp('/v2/list', {
+    const { list } = await queryErpList(workspaceErp, {
       objectType: 'BillType',
       fields: ['id', { fieldName: 'businessTypes', fields: [
         'businessTypeId', { fieldName: 'businessType', fields: ['id', 'code', 'name'] },
       ] }],
-      criteriaStr: `id = '${input.billTypeId}' and isDisabled != true`,
+      criteriaStr: 'id = :billTypeId and isDisabled != true',
+      variables: { billTypeId: input.billTypeId },
       firstResult: 0,
       maxResult: 2,
-      page: true,
-    }));
+      includeTotal: false,
+    });
+    const items = parseBusinessTypes(list);
     const filtered = items.filter(option => input.id ? option.value === input.id
       : !search || option.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
     if (input.id && filtered.length > 1) throw new Error('preproject_option_response_invalid');
@@ -95,18 +95,27 @@ export async function readPreprojectOptions(input: {
       ...(input.id ? { option: filtered[0] ?? null } : {}) };
   }
   const definition = DEFINITIONS[input.kind];
-  const criteria = [definition.criteria,
-    input.id ? `id = '${input.id}'` : search ? `(name like '%${search}%' or code like '%${search}%')` : null,
-    definition.disabledField ? `${definition.disabledField} != true` : null,
-  ].filter(Boolean).join(' and ');
-  const items = parseRows(await erp('/v2/list', {
+  const clauses: string[] = [];
+  const variables: Record<string, unknown> = { ...(definition.criteria?.variables ?? {}) };
+  if (definition.criteria) clauses.push(definition.criteria.clause);
+  if (input.id) {
+    clauses.push('id = :id');
+    variables.id = input.id;
+  } else if (search) {
+    clauses.push('(name like :searchPattern or code like :searchPattern)');
+    variables.searchPattern = `%${search}%`;
+  }
+  if (definition.disabledField) clauses.push(`${definition.disabledField} != true`);
+  const { list } = await queryErpList(workspaceErp, {
     objectType: definition.objectType,
     fields: ['id', 'code', 'name', ...(definition.disabledField ? [definition.disabledField] : [])],
-    criteriaStr: criteria,
+    criteriaStr: clauses.length ? clauses.join(' and ') : undefined,
+    variables,
     firstResult: 0,
     maxResult: input.id ? 2 : 50,
-    page: true,
-  }));
+    includeTotal: false,
+  });
+  const items = parseRows(list);
   if (input.id && (items.length > 1 || (items[0] && items[0].value !== input.id))) {
     throw new Error('preproject_option_response_invalid');
   }

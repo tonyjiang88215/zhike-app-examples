@@ -24,6 +24,6 @@
 
 ## 开发验证
 
-执行 `npm install`、`npm test`、`npm run typecheck`、`npm run build`。企企请求客户端位于本项目 `packages/qiqi-openapi`，按 `file:` 依赖安装；服务端直接导入 `@77-zhike/qiqi-openapi@0.1.0` 的包根入口，由支持白名单的 SDK 静态合并到 Bundle，不生成 vendor 源码。白名单属于 SDK，不是 App 自报的权限；Node builtin、CommonJS、动态 import、未获准间接依赖和路径越界仍禁止。
+执行 `npm install`、`npm test`、`npm run typecheck`、`npm run build`。企企 `/erx/api/v1` 底层客户端与参数化 GraphQL 列表查询直接由 `@77-zhike/app-sdk/server` 提供，通过 `src/server/erp/client.ts` 衔接 Workspace OIDC `/idps/userinfo` 身份校验。Node builtin、CommonJS、动态 import、未获准间接依赖和路径越界仍禁止。
 
 `npm run upload`、`npm run dev` 和真实企企写入会改变目标环境，执行前确认 App 绑定、Connection、租户和数据范围。本模板不会复制标准源原有的安装、Connection、Link、凭据或租户绑定。

@@ -2,7 +2,7 @@ import { financialId } from './customer-financial-data.js';
 import type { reader } from './project-workbench/read.js';
 
 export type ProjectTarget = { projectId?: string; query?: string };
-const effective = "(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')";
+const ACTIVE_STATUSES = ['BillStatus.effective', 'BillStatus.closed'];
 /** 复用完整分页 Reader；只在完整的当前人员/客户范围内判断唯一，不在页面首屏猜项目。 */
 export async function locateActionProject(input: ProjectTarget, read: ReturnType<typeof reader>, customerId?: string) {
   if (input.projectId !== undefined && input.query !== undefined) throw new Error('project_action_target_invalid');
@@ -10,8 +10,17 @@ export async function locateActionProject(input: ProjectTarget, read: ReturnType
   const query = input.query?.trim();
   if (input.query !== undefined && (!query || query.length > 100 || /[\x00-\x1f\x7f]/.test(query))) throw new Error('project_action_target_invalid');
   if (!id && !query) return { status: 'needs-selection' as const, candidates: [] };
-  const scope = customerId ? ` and customerId = '${financialId(customerId)}'` : '';
-  const rows = await read('Project', ['id', 'code', 'name', 'customerId'], `${effective}${scope}${id ? ` and id = '${id}'` : ''}`);
+  const clauses = ['billStatus in :activeStatuses'];
+  const variables: Record<string, unknown> = { activeStatuses: ACTIVE_STATUSES };
+  if (customerId) {
+    clauses.push('customerId = :scopedCustomerId');
+    variables.scopedCustomerId = financialId(customerId);
+  }
+  if (id) {
+    clauses.push('id = :projectId');
+    variables.projectId = id;
+  }
+  const rows = await read('Project', ['id', 'code', 'name', 'customerId'], clauses.join(' and '), variables);
   const seen = new Set<string>();
   const projects = rows.map(row => {
     const projectId = financialId(row.id);

@@ -17,7 +17,7 @@ async function loadBundledModule(entryPoint) {
   );
 }
 
-const { erp, getCurrentUserErpSession } = await loadBundledModule('src/server/erp-api.ts');
+const { createCurrentUserErp, getCurrentUserErpSession } = await loadBundledModule('src/server/erp-api.ts');
 const { openQiqiRecord } = await (async () => {
   const built = await build({
     entryPoints: ['src/app/qiqi-record-link-ui.tsx'],
@@ -104,9 +104,12 @@ test('缺少当前成员上下文时直接拒绝换票', async () => {
   }
 });
 
-test('企企 OpenAPI 顶层对象权限与业务错误分类清晰', async () => {
+test('企企 /erx/api/v1 顶层对象权限与业务错误分类清晰', async () => {
   const originalFetch = globalThis.fetch;
-  let mockBody = { error: '对象不允许访问' };
+  let mockResponse = Response.json(
+    { success: false, error: { code: 'ACCESS_DENIED', subCode: 'OBJECT_PERMISSION_DENIED', message: '对象不允许访问' }, requestId: 'req-1' },
+    { status: 403 },
+  );
   globalThis.erxRuntimeTest = {
     getQiqiErpAccess: async () => ({
       provider: 'qiqi_erp',
@@ -116,25 +119,30 @@ test('企企 OpenAPI 顶层对象权限与业务错误分类清晰', async () =>
       expiresIn: 600,
       externalTenantId: 'erp-tenant-1',
       externalUserId: 'erp-user-1',
-      apiOrigin: 'https://openapi.77hub.com',
+      apiOrigin: 'https://ai-gateway.77hub.com',
     }),
   };
-  globalThis.fetch = async () => Response.json(mockBody);
+  globalThis.fetch = async () => mockResponse;
+  const gqlBody = { query: '{ rows: Customer(criteriaStr: "id is not null", firstResult: 0, maxResult: 1) { id } }' };
   try {
+    const erpClient = await createCurrentUserErp();
     await assert.rejects(
-      () => erp('/v2/list', { objectType: 'Customer' }),
-      err => err.message === 'qiqi_object_access_denied' && err.erpDetails === '对象不允许访问',
+      () => erpClient.graphql(gqlBody),
+      err => err.message === 'qiqi_object_access_denied' && err.erpDetails.message === '对象不允许访问',
     );
 
-    mockBody = { error: { code: '0104', message: '业务校验失败' } };
+    mockResponse = Response.json(
+      { success: false, error: { code: 'VALIDATION_ERROR', subCode: '0104', message: '业务校验失败' }, requestId: 'req-2' },
+      { status: 422 },
+    );
     await assert.rejects(
-      () => erp('/v2/list', { objectType: 'Customer' }),
-      err => err.message === 'qiqi_business_failed' && err.erpCode === '0104',
+      () => erpClient.graphql(gqlBody),
+      err => err.message === 'qiqi_validation_failed' && err.subCode === '0104',
     );
 
-    mockBody = { success: true };
+    mockResponse = Response.json({ data: { rows: [] } });
     await assert.rejects(
-      () => erp('/v2/list', { objectType: 'Customer' }),
+      () => erpClient.graphql(gqlBody),
       err => err.message === 'qiqi_envelope_invalid',
     );
   } finally {

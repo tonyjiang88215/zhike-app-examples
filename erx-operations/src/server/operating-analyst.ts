@@ -2,6 +2,7 @@ import type { OperatingEconomics } from '../shared/operating-economics.js';
 import { readOperatingEconomics } from './operating-economics-cache.js';
 import { readOperatingMap, type ErpCustomerSnapshot, type OperatingErpMap } from './operating-erp-map.js';
 import { getCurrentUserErpSession } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { readErpCustomersById, RECEIVABLE_CONTRACT_FIELDS } from './business-view.js';
 import { parseBusinessCurrency, parseBusinessDate } from './business-data.js';
 import { financialAmount, financialId, financialRow } from './customer-financial-data.js';
@@ -140,7 +141,7 @@ export function parseCustomerEvidence(input: unknown): CustomerEvidenceQuery {
   return r as CustomerEvidenceQuery;
 }
 
-/** 纯 ERX 客户原始单据依据读取：直接向企企 OpenAPI v2 读取该客户的应收合同、收款计划明细与实际收款单。 */
+/** 纯 ERX 客户原始单据依据读取：直接向企企 `/erx/api/v1/graphql` 读取该客户的应收合同、收款计划明细与实际收款单。 */
 export async function readCustomerEvidence(input: unknown) {
   const q = parseCustomerEvidence(input);
   const customerId = financialId(q.accountId);
@@ -151,20 +152,21 @@ export async function readCustomerEvidence(input: unknown) {
   if (!customer) throw new Error('operating_evidence_scope_invalid');
 
   const today = operatingObservationDate();
-  const active = "(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')";
+  const activeStatuses = ['BillStatus.effective', 'BillStatus.closed'];
   const sources: AnalysisSource[] = [];
   const notes: string[] = [];
 
   if (q.section === 'contracts' || q.section === 'settlements') {
-    const res = await erp('/v2/list', {
+    const { list: rawList } = await queryErpList(erp, {
       objectType: 'ArContract',
       fields: RECEIVABLE_CONTRACT_FIELDS,
-      criteriaStr: `customerId = '${customerId}' and ${active}`,
+      criteriaStr: 'customerId = :customerId and billStatus in :activeStatuses',
+      variables: { customerId, activeStatuses },
       firstResult: 0,
       maxResult: 100,
-      page: true,
-    }) as { data?: { list?: unknown } };
-    const rows = Array.isArray(res.data?.list) ? res.data!.list.map(financialRow) : [];
+      includeTotal: false,
+    });
+    const rows = rawList.map(financialRow);
     if (q.section === 'contracts') {
       for (const row of rows) {
         const id = financialId(row.id);
@@ -209,7 +211,7 @@ export async function readCustomerEvidence(input: unknown) {
       notes.push(`已读取客户「${customer.name}」的应收合同收款计划节点共 ${sources.length} 条（观察日 ${today}）；计划日期已过不直接证明争议或违约，请结合收款单核对最新到账。`);
     }
   } else {
-    const res = await erp('/v2/list', {
+    const { list: rawList } = await queryErpList(erp, {
       objectType: 'ReceiptItem',
       fields: [
         'id',
@@ -217,12 +219,13 @@ export async function readCustomerEvidence(input: unknown) {
         { fieldName: 'rcCurrency', fields: ['id', 'code', 'name'] },
         { fieldName: 'receipt', fields: ['id', 'code', 'billStatus', 'businessDate', 'transObjectId'] },
       ],
-      criteriaStr: `receipt.transObjectCustomer.id = '${customerId}' and (receipt.billStatus = 'BillStatus.effective' or receipt.billStatus = 'BillStatus.closed')`,
+      criteriaStr: 'receipt.transObjectCustomer.id = :customerId and receipt.billStatus in :activeStatuses',
+      variables: { customerId, activeStatuses },
       firstResult: 0,
       maxResult: 100,
-      page: true,
-    }) as { data?: { list?: unknown } };
-    const rows = Array.isArray(res.data?.list) ? res.data!.list.map(financialRow) : [];
+      includeTotal: false,
+    });
+    const rows = rawList.map(financialRow);
     for (const row of rows) {
       const itemId = financialId(row.id);
       const parent = financialRow(row.receipt);

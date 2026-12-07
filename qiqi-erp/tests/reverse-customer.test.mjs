@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {routeOpenApi} from './helpers/runtime-sdk.mjs';
 import {ERP_ENVIRONMENT_KEY} from '../src/server/erp/environment.ts';
+import {gqlListResult,v1Ok} from './helpers/graphql-mock.mjs';
 const built=await build({entryPoints:['src/server/reverse.ts'],bundle:true,write:false,format:'esm',platform:'node',alias:{'@77-zhike/app-sdk/server':resolve('tests/helpers/runtime-sdk.mjs')}});
 const {reverseCustomer}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
 const NAME='name',OWNER='owner_id';
@@ -16,7 +17,7 @@ function fixture() {
   createLink:async(setId,ids)=>{if(state.failLink)throw new Error('link_unavailable');return state.link={id:'link1',setId,...ids};}};
  globalThis.fetch=async(url,init)=>{
   const platform=await routeOpenApi(url,init);if(platform)return platform;
-  if(String(url).includes('/v2/list'))return Response.json({json:JSON.stringify({data:{list:[{id:'erp1',name:'测试客户',ownerUserId:'erp-user'}]}})});
+  if(String(url).includes('/erx/api/v1/graphql'))return v1Ok(gqlListResult([{id:'erp1',name:'测试客户',ownerUserId:'erp-user'}]));
   if(init.method==='POST'){assert.match(init.headers['Idempotency-Key'],/^invocation:[a-f0-9]{64}$/);state.creates++;assert.deepEqual(JSON.parse(init.body).values,{[NAME]:'测试客户',[OWNER]:'member1'});}
   return Response.json({recordId:'local1',values:{[NAME]:'测试客户',[OWNER]:'member1'}});
  };
@@ -38,7 +39,7 @@ test('响应丢失后同 invocation 重试保留原参数和 Key，恢复 Link',
  const original=globalThis.fetch;let lost=true;let firstKey;let firstBody;
  globalThis.fetch=async(url,init)=>{
   const platform=await routeOpenApi(url,init);if(platform)return platform;
-  if(init.method==='POST' && String(url).includes('/v1/')) {
+  if(init.method==='POST' && String(url).includes('/v1/objects/accounts/records')) {
    if(lost){lost=false;firstKey=init.headers['Idempotency-Key'];firstBody=init.body;await original(url,init);throw new Error('response_lost');}
    assert.equal(init.headers['Idempotency-Key'],firstKey);assert.equal(init.body,firstBody);
    return Response.json({recordId:'local1',values:{[NAME]:'测试客户',[OWNER]:'member1'}});

@@ -1,8 +1,11 @@
 import {
+  compileQiqiErpSelection,
   createQiqiErpClient,
   createQiqiErpRuntime,
+  queryQiqiErpList,
   summarizeQiqiErpError,
-} from '../../../../developer-tools/packages/app-sdk/src/server/qiqi-erp.js';
+} from '../../../../TruthLoop/developer-tools/packages/app-sdk/src/server/qiqi-erp.js';
+import { defineTool } from '../../../../TruthLoop/developer-tools/packages/app-sdk/src/server/agents/index.js';
 
 const call = (name, args) => {
   const handler = globalThis.erxRuntimeTest?.[name];
@@ -79,15 +82,9 @@ export const getQiqiErpSession = async () => {
     externalTenantId: access.externalTenantId,
     externalUserId: access.externalUserId,
     apiOrigin: access.apiOrigin,
-    request: client.request,
+    ...client,
   });
 };
 
-export const requestQiqiErp = async (path, payload, options) => {
-  const session = await getQiqiErpSession();
-  return session.request(path, payload, options);
-};
-
-export { createQiqiErpClient, summarizeQiqiErpError };
+export { compileQiqiErpSelection, createQiqiErpClient, queryQiqiErpList, summarizeQiqiErpError, defineTool };
 export const ZHIKE_CURRENT_USER_TOKEN = 'test-current-user-token';
-export { defineTool } from '../../../../developer-tools/packages/app-sdk/src/server/agents/index.js';

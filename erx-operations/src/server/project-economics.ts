@@ -1,7 +1,7 @@
 import { createCurrentUserErp } from './erp-api.js';
 import { financialId } from './customer-financial-data.js';
 import { readReportXlsx, reportProjectCode } from './project-report-xlsx.js';
-import { projectReportQuery } from './project-report-query.js';
+import { projectReportQuery, type ErxReportMetaCriterion } from './project-report-query.js';
 import { inputObject, reader } from './project-workbench/read.js';
 
 /** 只读接口验证与报表提取：沿用当前成员身份，兼容多组织同编码项目消歧，不修改 ERP。 */
@@ -32,7 +32,8 @@ export async function readProjectEconomics(
         ? ['planEndDate', { fieldName: 'stages', fields: ['id', 'name', 'statusId', 'planEndDate', 'endDate'] }]
         : [{ fieldName: 'stages', fields: ['id', 'projectId', 'name', 'statusId', 'endDate', 'planStartDate', 'planEndDate'] }]),
     ],
-    `(${keys.map(key => `(id = '${key}' or code = '${key}')`).join(' or ')}) and (billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')`,
+    '(id in :keys or code in :keys) and billStatus in :activeStatuses',
+    { keys, activeStatuses: ['BillStatus.effective', 'BillStatus.closed'] },
   );
 
   const projects: Record<string, unknown>[] = [];
@@ -66,15 +67,39 @@ export async function readProjectEconomics(
         .filter((id): id is string => Boolean(id)),
     ),
   ];
-  const queryObject = projectReportQuery(ids, r.reportCriteriaJson as string | undefined, financialOrgIds);
+  let effectiveReportId = reportDefinitionId;
+  let reportMetaCriteria: readonly ErxReportMetaCriterion[] | undefined;
   let reportResult: unknown;
   try {
-    const exported = await request<unknown>('/v2/reportdefinition', {
-      id: reportDefinitionId,
-      outputType: 'excel',
-      queryObject,
+    if (typeof request.metaReport === 'function') {
+      let meta = await request.metaReport<{
+        status?: unknown;
+        title?: unknown;
+        effectiveReportDefinitionId?: unknown;
+        candidates?: Array<{ title?: unknown; reportDefinitionId?: unknown }>;
+        criteria?: ErxReportMetaCriterion[];
+      }>(effectiveReportId);
+      if (meta?.status === 'selection_required' && Array.isArray(meta.candidates) && meta.candidates.length > 0) {
+        const exact = meta.candidates.find(c => typeof c?.title === 'string' && c.title === meta.title && typeof c.reportDefinitionId === 'string' && c.reportDefinitionId.trim());
+        const chosen = exact ?? meta.candidates.find(c => typeof c?.reportDefinitionId === 'string' && c.reportDefinitionId.trim());
+        if (chosen && typeof chosen.reportDefinitionId === 'string') {
+          effectiveReportId = financialId(chosen.reportDefinitionId);
+          meta = await request.metaReport<typeof meta>(effectiveReportId);
+        }
+      } else if (typeof meta?.effectiveReportDefinitionId === 'string' && meta.effectiveReportDefinitionId.trim()) {
+        effectiveReportId = financialId(meta.effectiveReportDefinitionId);
+      }
+      if (Array.isArray(meta?.criteria)) {
+        reportMetaCriteria = meta.criteria;
+      }
+    }
+    const { criteria } = projectReportQuery(ids, r.reportCriteriaJson as string | undefined, financialOrgIds, reportMetaCriteria);
+    const exportedPayload = await request.queryReport<{ downloadUrl?: unknown }>(effectiveReportId, {
+      format: 'excel',
+      criteria,
     });
-    if (typeof exported !== 'string') throw new Error('project_report_export_invalid');
+    const exported = typeof exportedPayload?.downloadUrl === 'string' ? exportedPayload.downloadUrl : '';
+    if (!exported) throw new Error('project_report_export_invalid');
     const url = new URL(exported);
     if (url.protocol !== 'https:' || url.username || url.password) throw new Error('project_report_export_invalid');
     const file = await fetch(exported, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
@@ -84,7 +109,7 @@ export async function readProjectEconomics(
     if (!options.allowMissing && parsed.projects.some(project => project.matchedRows === 0)) {
       throw new Error('project_report_project_missing_or_ambiguous');
     }
-    reportResult = { definitionId: reportDefinitionId, ...parsed };
+    reportResult = { definitionId: effectiveReportId, ...parsed };
   } catch (error) {
     const e = error as { message?: string; status?: number; erpDetails?: unknown };
     reportResult = { error: e.message, status: e.status, details: e.erpDetails };
