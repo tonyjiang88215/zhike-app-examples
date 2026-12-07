@@ -1,5 +1,6 @@
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
-import { erp } from './erp-api.js';
+import { getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import {
   createLinkSet,
   getLinkSet,
@@ -96,13 +97,16 @@ export async function listErpCustomers(input: { query?: string; offset?: number;
   }
   if (input.query !== undefined && (typeof input.query !== 'string' || input.query.length > 128
     || /[\\%_\x00-\x1f\x7f]/u.test(input.query))) fail('qiqi_invalid_search_characters');
-  const literal = input.query?.trim().replaceAll("'", "''");
-  const result = await erp('/v2/list', { objectType: CUSTOMER_EXTERNAL_TYPE, fields: CUSTOMER_FIELDS,
-    firstResult: offset, maxResult: limit, page: true,
-    ...(literal ? { criteriaStr: `(name like '%${literal}%' or code like '%${literal}%')` } : {}) }) as
-    { data?: { list?: unknown; page?: { count?: unknown } } };
-  const rows = result.data?.list;
-  const count = result.data?.page?.count;
+  const search = input.query?.trim();
+  const { list: rows, total: count } = await queryErpList(getWorkspaceErp(), {
+    objectType: CUSTOMER_EXTERNAL_TYPE,
+    fields: CUSTOMER_FIELDS,
+    firstResult: offset,
+    maxResult: limit,
+    ...(search
+      ? { criteriaStr: '(name like :searchPattern or code like :searchPattern)', variables: { searchPattern: `%${search}%` } }
+      : {}),
+  });
   if (!Array.isArray(rows) || typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0
     || rows.length > limit || (rows.length === 0 && offset < count) || offset + rows.length > count) {
     fail('qiqi_customer_page_invalid');
@@ -115,13 +119,20 @@ export async function readErpCustomers(ids: readonly string[]) {
   const unique = [...new Set(ids)];
   unique.forEach(value => validateId(value, 'qiqi_customer_id_invalid'));
   const found = new Map<string, ErpCustomerOption>();
+  const workspaceErp = getWorkspaceErp();
   for (let start = 0; start < unique.length; start += 100) {
     const chunk = unique.slice(start, start + 100);
-    const result = await erp('/v2/list', { objectType: CUSTOMER_EXTERNAL_TYPE, fields: CUSTOMER_FIELDS,
-      criteriaStr: chunk.map(value => `id = '${value}'`).join(' or '), firstResult: 0,
-      maxResult: chunk.length, page: true }) as { data?: { list?: unknown } };
-    if (!Array.isArray(result.data?.list) || result.data.list.length > chunk.length) fail('qiqi_customer_page_invalid');
-    for (const value of result.data.list) {
+    const { list: rows } = await queryErpList(workspaceErp, {
+      objectType: CUSTOMER_EXTERNAL_TYPE,
+      fields: CUSTOMER_FIELDS,
+      criteriaStr: 'id in :ids',
+      variables: { ids: chunk },
+      firstResult: 0,
+      maxResult: chunk.length,
+      includeTotal: false,
+    });
+    if (!Array.isArray(rows) || rows.length > chunk.length) fail('qiqi_customer_page_invalid');
+    for (const value of rows) {
       const item = customer(value);
       if (!chunk.includes(item.id) || found.has(item.id)) fail('qiqi_customer_page_invalid');
       found.set(item.id, item);
@@ -139,15 +150,17 @@ export async function readErpCustomerBusinessCounts(ids: readonly string[]) {
   const unique = [...new Set(ids)];
   unique.forEach(value => validateId(value, 'qiqi_customer_id_invalid'));
   const counts = new Map(unique.map(id => [id, { projects: 0, contracts: 0 }]));
+  const workspaceErp = getWorkspaceErp();
   let firstResult = 0;
   while (unique.length) {
-    const result = await erp('/v2/list', { objectType: 'Project', fields: ['id', 'customerId',
-      { fieldName: 'contractViews', fields: ['id'] }],
-      criteriaStr: unique.map(value => `customerId = '${value}'`).join(' or '),
-      firstResult, maxResult: 100, page: true }) as
-      { data?: { list?: unknown; page?: { count?: unknown } } };
-    const rows = result.data?.list;
-    const total = result.data?.page?.count;
+    const { list: rows, total } = await queryErpList(workspaceErp, {
+      objectType: 'Project',
+      fields: ['id', 'customerId', { fieldName: 'contractViews', fields: ['id'] }],
+      criteriaStr: 'customerId in :customerIds',
+      variables: { customerIds: unique },
+      firstResult,
+      maxResult: 100,
+    });
     if (!Array.isArray(rows) || typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0
       || rows.length > 100 || firstResult + rows.length > total || total > 500) fail('qiqi_business_project_page_invalid');
     for (const value of rows) {

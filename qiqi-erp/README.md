@@ -8,7 +8,7 @@
 
 ## 当前边界
 
-- 同一 App 的「项目工作台」Page 按 ERP 项目查看近况记录、阶段交付、成果提交要求、任务工时偏差、执行汇报与独立收支来源。项目页以唯一「AI 助手」入口服务企业内部项目经理与管理者：在同一会话持续追问进展、延期和累计工时，回答中按需显示读数、图表、明细与原地展开的依据；周会要点也直接在回答中整理。页面阶段和期间作为默认背景，追问可明确改变范围，当前项目保持独立。收起再开保留本次对话与输入，历史、新对话、停止和状态复用 SDK。该路径尚未 push 或上线；本地验证的 Host、模型、Runner 为真实链路，ERP 为明确合成资料，不能代替真实 ERP 权限验收。目录按 30 条分页，搜索和统计限本页，项目业务读取只有 `/v2/list`，未接任务、汇报、工时或成果写回。实现口径与目标环境门禁见 [项目工作台说明](project-workbench.md)，本次局部设计及证据边界见 [项目 AI 对话收尾记录](../../designs/qiqi-project-workbench/project-conversation-finish-notes.md)。
+- 同一 App 的「项目工作台」Page 按 ERP 项目查看近况记录、阶段交付、成果提交要求、任务工时偏差、执行汇报与独立收支来源。项目页以唯一「AI 助手」入口服务企业内部项目经理与管理者：在同一会话持续追问进展、延期和累计工时，回答中按需显示读数、图表、明细与原地展开的依据；周会要点也直接在回答中整理。页面阶段和期间作为默认背景，追问可明确改变范围，当前项目保持独立。收起再开保留本次对话与输入，历史、新对话、停止和状态复用 SDK。该路径尚未 push 或上线；本地验证的 Host、模型、Runner 为真实链路，ERP 为明确合成资料，不能代替真实 ERP 权限验收。目录按 30 条分页，搜索和统计限本页，项目业务读取使用 AI Gateway `/erx/api/v1/graphql`，未接任务、汇报、工时或成果写回。实现口径与目标环境门禁见 [项目工作台说明](project-workbench.md)，本次局部设计及证据边界见 [项目 AI 对话收尾记录](../../designs/qiqi-project-workbench/project-conversation-finish-notes.md)。
 
 - 客户经营 Page 的目录、沟通、笔记和待办使用正式 Open API 按安装授权读取；管理员在本 App Settings 的“客户经营”页配置已有记录的关联索引。引用不授予权限，保存和读取时都会核对客户身份及动态关联。详情中的企企合同与回款复用现有读取器。实现与迁移验收见 [客户经营模块说明](customer-operations.md)。
 
@@ -21,7 +21,7 @@
 
 ## 本地验证
 
-在本目录执行 `npm ci`、`npm test` 和 `npm run typecheck`。企企 OAuth2 请求客户端位于 `packages/qiqi-openapi/`，通过 `file:` 安装为 `@77-zhike/qiqi-openapi@0.1.0`，服务端直接 `import` 包根入口。SDK 的 `src/toolchain/allowed-packages.json` 允许该精确版本的服务端静态打包；不再生成 `src/server/vendor/`，也不需要 vendor 生命周期脚本。未获准包、版本、子路径、运行端及间接依赖仍会被拒绝，名单不能通过 App 配置扩展。
+在本目录执行 `npm ci`、`npm test` 和 `npm run typecheck`。企企 `/erx/api/v1` 底层客户端与参数化 GraphQL 列表查询直接由 `@77-zhike/app-sdk/server`（`createQiqiErpClient` / `queryQiqiErpList`）提供，本项目仅通过 `src/server/erp/client.ts` 保留 Workspace OIDC `/idps/userinfo` 身份读取封装。
 
 本仓库源码刻意不含 `.zhike/project.json`，因此直接运行 `npm run build` 会被 CLI 的 Project Binding 校验拒绝。应在新生成的独立项目中验证真实 Bundle，或只在本地用临时、虚构的绑定做构建检查并随后清理。`npm run upload` 会修改绑定的 Developer App，不属于只读验证；未经确认目标不要执行。
 

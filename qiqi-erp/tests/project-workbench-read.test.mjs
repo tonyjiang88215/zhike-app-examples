@@ -9,7 +9,7 @@ test('FIT-PW-001 根项目、完整子来源与工时口径形成可回查 DTO�
   assert.equal(f.port.identities, 1); assert.equal(result.project.id, 'p1');
   assert.equal(result.tasks.status, 'ready'); assert.equal(result.tasks.data[0].plannedHours, 24); assert.equal(result.tasks.data[0].effectiveHours, 28);
   assert.equal(result.reports.data[0].text, '客户提出补充范围，尚未确认。');
-  assert.ok(f.calls.every(q => q.path === '/v2/list')); assert.ok(f.calls.slice(1).every(q => q.criteriaStr.includes("'p1'")));
+  assert.ok(f.calls.every(q => q.path === '/erx/api/v1/graphql')); assert.ok(f.calls.slice(1).every(q => q.variables?.projectId === 'p1'));
 });
 test('FIT-PW-001 其他项目任务、不完整子表和未知状态不成为完整交付事实', async () => {
   fixture({ foreignTask: true }); assert.equal((await api.readProjectWorkbench({ projectId: 'p1' })).tasks.status, 'unavailable');
@@ -42,7 +42,7 @@ test('FIT-PW-001 财务按项目、有效父单和原币分别保留，失效或
   const value = await finance.readProjectFinance({ projectId: 'p1' });
   assert.equal(value.projectId, 'p1'); assert.deepEqual(value.sources.contract.data.map(x => [x.amount, x.currency]), [[100, 'CNY'], [80, 'USD']]);
   assert.equal(value.sources.receipt.status, 'unavailable'); assert.equal(value.sources.labor.status, 'unavailable');
-  assert.ok(f.calls.every(call => call.path === '/v2/list' && call.criteriaStr.includes("'p1'")));
+  assert.ok(f.calls.every(call => call.path === '/erx/api/v1/graphql' && call.variables?.projectId === 'p1'));
   assert.equal('profit' in value, false);
 });
 test('FIT-PW-001 分页重复行、变化总数和中途空页不交付截断汇报', async () => {
@@ -72,8 +72,8 @@ test('P0-PD-002 派生视图计数与列表冲突时，独立分页结果核实�
   } });
   const value = await api.readProjectWorkbench({ projectId: 'p1' });
   assert.equal(value.reports.status, 'ready'); assert.equal(value.reports.data[0].text, '真实进展');
-  assert.ok(f.calls.some(q => q.objectType === 'ProjectProgressView' && q.criteriaStr === "projectId = 'p1'"));
-  assert.ok(f.calls.every(q => q.path === '/v2/list'));
+  assert.ok(f.calls.some(q => q.objectType === 'ProjectProgressView' && q.criteriaStr === 'projectId = :projectId' && q.variables?.projectId === 'p1'));
+  assert.ok(f.calls.every(q => q.path === '/erx/api/v1/graphql'));
 });
 test('P0-PD-002 独立视图无权限、漏行或包含其他项目时，不恢复为零或完整来源', async () => {
   for (const mode of ['denied', 'empty', 'foreign']) {

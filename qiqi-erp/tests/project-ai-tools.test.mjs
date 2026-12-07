@@ -16,7 +16,7 @@ test('FIT-PWAI-001 内部工具读取真实投影，客户固定用途不交付�
   assert.equal(customer.sources.some(x => x.id.startsWith('report:') || x.id.startsWith('task:')), false);
   assert.equal(customer.sources.some(x => /累计计划工时|累计生效工时/.test(x.text)), false);
   assert.ok(customer.sources.some(x => x.id === 'project'));
-  assert.ok(f.calls.every(x => x.path === '/v2/list'));
+  assert.ok(f.calls.every(x => x.path === '/erx/api/v1/graphql'));
   assert.ok(f.port.identities >= 2);
 });
 

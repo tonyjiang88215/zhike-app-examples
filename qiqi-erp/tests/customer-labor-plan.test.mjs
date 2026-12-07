@@ -64,9 +64,9 @@ test('源缺口、共享客户分摊及外国项目/人员/Rank、重复明细�
 test('实际forward读取仅查可信项目/引用人员和工价，新增来源拒绝不拖垮合同计划',async()=>{
  const f=laborFixture(),calls=[];
  const business={recordId:'crm-a',erpCustomerId:'erp-a',currencyCode:'CNY',asOfDate:f.asOfDate,contracts:[]};
- const source=async(key,type,fields,criteria)=>{calls.push({key,type,fields,criteria});const k=key.slice(8);return k==='stages'?ready([{id:'p1',stagesCount:0,stages:[]}]):f.sources[k]??ready([]);};
+ const source=async(key,type,fields,criteria,variables)=>{calls.push({key,type,fields,criteria,variables});const k=key.slice(8);return k==='stages'?ready([{id:'p1',stagesCount:0,stages:[]}]):f.sources[k]??ready([]);};
  const r=await readCustomerForward(business,f.projects,source);assert.equal(r.forecast.remainingLaborCost,78400);assert.equal(r.forecast.futureHours,120);
- assert.ok(calls.find(c=>c.type==='User').criteria.includes("id = 'manager'"));assert.ok(!calls.some(c=>c.type==='ResourcePlan'));assert.equal(r.forecast.surplus,null);
+ assert.ok(calls.find(c=>c.type==='User').variables?.userIds?.includes('manager'));assert.ok(!calls.some(c=>c.type==='ResourcePlan'));assert.equal(r.forecast.surplus,null);
  const denied=await readCustomerForward(business,f.projects,async(...a)=>a[1]==='Rank'?{status:'unavailable',code:'qiqi_object_access_denied'}:source(...a));
  assert.equal(denied.forecast.remainingLaborCost,null);assert.deepEqual(denied.receipts,{future:0,overdue:0,unscheduled:0,undated:0,outstanding:0});
 });

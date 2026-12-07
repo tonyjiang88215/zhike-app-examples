@@ -1,0 +1,29 @@
+/* 阅读文字从正文色派生，品牌色仅用于重点与动作，兼容宿主明暗主题。 */
+/* 提示卡可以越过分区边界；样式仍由 Shadow DOM 隔离，保留布局包含。 */
+:host{contain:layout style!important;--muted-foreground:color-mix(in srgb,var(--foreground) 72%,var(--background));--wb-link-color:color-mix(in srgb,var(--primary) 40%,var(--foreground));--wb-body-size:var(--text-sm,.875rem);--wb-caption-size:.8125rem}
+/* 宿主下拉菜单通过 portal 展示，不能将整个 App 提升到宿主弹层之上。 */
+/* 摘要所在行一并提层，避免卡片被 SDK 固定表头的堆叠上下文盖住。 */
+.sdt-row:has(:is(.wb-preview,.wb-hint):not(.is-dismissed):is(.is-pinned,:focus-within)){z-index:70}
+@media(hover:hover){.sdt-row:has(:is(.wb-preview,.wb-hint):not(.is-dismissed):hover){z-index:70}}
+.wb-preview,.wb-hint{position:relative;display:inline-flex;align-items:center;gap:4px;min-width:0;anchor-name:var(--wb-anchor)}
+.wb-preview-label{min-width:0}.wb-preview-label>.native-button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+.wb-preview .wb-preview-toggle,.wb-hint .wb-hint-toggle{display:inline-flex;align-items:center;justify-content:center;width:28px;min-width:28px;min-height:28px;padding:5px;color:var(--muted-foreground);border:0;background:none}
+.wb-preview-toggle svg,.wb-hint-toggle svg{width:15px;height:15px}.wb-preview-toggle:hover,.wb-hint-toggle:hover{color:var(--foreground);background:var(--accent)}
+.wb-preview-card,.wb-hint-body{position:fixed;top:88px;right:24px;z-index:70;width:var(--wb-card-width,330px);max-width:min(calc(100vw - 32px),calc(100% - 32px));max-height:calc(100dvh - 120px);overflow:auto;visibility:hidden;opacity:0;pointer-events:none;white-space:normal;text-align:left;padding:18px;border:1px solid var(--border);border-radius:var(--radius);background:var(--popover);color:var(--popover-foreground);font-size:14px;font-weight:400;line-height:1.7;box-shadow:var(--shadow-md);transition:opacity .12s ease-out}
+.wb-preview-card::before,.wb-hint-body::before{content:'';position:absolute;left:0;right:0;top:-10px;height:10px}
+.wb-preview-card>strong{display:block;font-size:15px;font-weight:600;margin-bottom:12px;overflow-wrap:anywhere}
+.wb-preview-card dl{display:grid;gap:8px;margin:0}.wb-preview-card dl>span{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px}.wb-preview-card dt{color:var(--muted-foreground);font-size:14px}.wb-preview-card dd{margin:0;font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.wb-preview-footer{display:block;border-top:1px solid var(--border);padding-top:12px;margin-top:14px}
+.wb-hint-body{--wb-card-width:280px;width:280px;padding:12px 14px;font-size:14px}.wb-hint-body p{font-size:14px!important;line-height:1.7!important;color:inherit!important}
+.wb-preview:not(.is-dismissed):focus-within>.wb-preview-card,.wb-preview.is-pinned:not(.is-dismissed)>.wb-preview-card,.wb-hint:not(.is-dismissed):focus-within>.wb-hint-body,.wb-hint.is-pinned:not(.is-dismissed)>.wb-hint-body{visibility:visible;opacity:1;pointer-events:auto}
+@media(hover:hover){.wb-preview:not(.is-dismissed):hover>.wb-preview-card,.wb-hint:not(.is-dismissed):hover>.wb-hint-body{visibility:visible;opacity:1;pointer-events:auto}}
+@supports(anchor-name:--wb-anchor){.wb-preview-card,.wb-hint-body{inset:auto;position-anchor:var(--wb-anchor);top:anchor(bottom);left:clamp(16px,anchor(left),calc(100% - var(--wb-card-width,330px) - 16px));margin-top:8px;position-try-fallbacks:flip-block;position-visibility:anchors-visible}}
+@media(max-width:760px){.wb-preview-card,.wb-hint-body{position:fixed;inset:88px 16px auto;position-anchor:var(--wb-anchor);margin:8px 0 0;width:auto;max-width:none;max-height:55dvh}.wb-preview .wb-preview-toggle,.wb-hint .wb-hint-toggle{min-width:32px;min-height:36px}.wb-preview-card{padding:18px}.wb-preview-card dl>span{grid-template-columns:90px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.wb-preview-card,.wb-hint-body{transition:none}}
+
+.wb-preview-footer .native-button.link{color:color-mix(in srgb,var(--primary) 72%,var(--foreground))}
+
+@supports(anchor-name:--wb-anchor){@media(max-width:760px){.wb-preview-card,.wb-hint-body{top:anchor(bottom);position-try-fallbacks:flip-block}}}
+
+.wb-preview-toggle,.wb-hint-toggle{border-radius:var(--radius);flex-shrink:0}.wb-preview-label{overflow-wrap:anywhere}.wb-preview-card,.wb-hint-body{scrollbar-width:thin;scrollbar-color:var(--input) transparent}.wb-preview-card dd{color:var(--popover-foreground)}.wb-preview-footer .native-button{min-height:32px}.wb-preview-card .native-button:focus-visible,.wb-hint-body .native-button:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+
+.wb-search{position:relative;display:flex;align-items:center;width:100%;min-width:0;color:var(--muted-foreground)}.wb-search>svg{position:absolute;left:12px;width:16px;height:16px;pointer-events:none}.wb-search>input{display:block;width:100%;min-width:0;min-height:40px;padding:8px 12px 8px 36px;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);color:var(--foreground);font:15px/1.5 var(--font-sans);caret-color:var(--primary)}.wb-search>input::placeholder{color:var(--muted-foreground);opacity:1}.wb-search>input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}.wb-search>input:disabled{opacity:.55;cursor:default}@media(pointer:coarse){.wb-search>input{font-size:16px;min-height:44px}}

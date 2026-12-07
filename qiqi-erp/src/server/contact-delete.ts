@@ -1,7 +1,8 @@
 import { lookupLink } from './zhike-api.js';
 import { invocationLinks, writeKey } from './idempotency.js';
 import { connectionContext } from './erp-context.js';
-import { erp } from './erp-api.js';
+import { getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
 import { zhike } from './zhike-api.js';
 import { deleteContactPair } from './contact-delete-flow.js';
@@ -16,17 +17,34 @@ export async function readLocalContact(id: string) {
 }
 export async function readErpContact(id: string) {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) throw new Error('contact_identity_invalid');
-  const result = await erp('/v2/list', {objectType:'PublicContact',criteriaStr:`id = '${id}'`,fields:['id','mobile'],firstResult:0,maxResult:2,page:true});
-  const rows = result.data?.list;
-  if (!Array.isArray(rows) || rows.length > 1 || rows.some((row: {id?: unknown}) => row.id !== id)) throw new Error('contact_delete_identity_mismatch');
+  const { list: rows } = await queryErpList<{ id?: unknown; mobile?: unknown }>(getWorkspaceErp(), {
+    objectType: 'PublicContact',
+    criteriaStr: 'id = :id',
+    variables: { id },
+    fields: ['id', 'mobile'],
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
+  if (!Array.isArray(rows) || rows.length > 1 || rows.some(row => row.id !== id)) throw new Error('contact_delete_identity_mismatch');
   return rows[0] ?? null;
 }
 /** 只解除该主档的 Customer 关联，不删除客户或其他业务引用。 */
 async function removeErpContactRelations(id: string) {
+  const workspaceErp = getWorkspaceErp();
   const read = async () => {
-    const result = await erp('/v2/list', {objectType:'Contact',criteriaStr:`publicContactId = '${id}'`,
-      fields:['id','publicContactId','objectType','objectId'],firstResult:0,maxResult:101,page:true});
-    const rows = result.data?.list as Array<{id:string;publicContactId:string;objectType:string;objectId:string}>;
+    const { list: rows } = await queryErpList<{ id: string; publicContactId: string; objectType: string; objectId: string }>(
+      workspaceErp,
+      {
+        objectType: 'Contact',
+        criteriaStr: 'publicContactId = :id',
+        variables: { id },
+        fields: ['id', 'publicContactId', 'objectType', 'objectId'],
+        firstResult: 0,
+        maxResult: 101,
+        includeTotal: false,
+      },
+    );
     if (!Array.isArray(rows) || rows.length > 100 || rows.some(row => row.publicContactId !== id || row.objectType !== 'Customer'
       || typeof row.id !== 'string' || typeof row.objectId !== 'string'
       || !/^[A-Za-z0-9_-]{1,100}$/.test(row.id) || !/^[A-Za-z0-9_-]{1,100}$/.test(row.objectId))) {
@@ -35,7 +53,12 @@ async function removeErpContactRelations(id: string) {
     return rows;
   };
   const rows = await read();
-  for (const row of rows) await erp('/v2/update', {objectType:'Customer',data:{id:row.objectId,contacts:[{id:row.id,editFlag:'delete'}]}});
+  for (const row of rows) {
+    await workspaceErp.patchObject('Customer', row.objectId, {
+      data: { contacts: [{ id: row.id, editFlag: 'delete' }] },
+      ignoreWarning: true,
+    });
+  }
   if ((await read()).length) throw new Error('contact_delete_relations_readback_failed');
 }
 export async function syncContactDelete(id: string, direction: 'local' | 'external', invocationId: string, tenant?: string) {
@@ -61,7 +84,7 @@ export async function syncContactDelete(id: string, direction: 'local' | 'extern
     deleteTarget: async () => {
       if (direction === 'local') {
         await removeErpContactRelations(link.externalId);
-        await erp('/v2/delete', {objectType:'PublicContact',objectId:link.externalId});
+        await getWorkspaceErp().deleteObject('PublicContact', link.externalId);
       }
       else await zhike('/objects/contacts/records/' + encodeURIComponent(link.localId), {
         method:'DELETE',headers:{'Idempotency-Key':await writeKey(invocationId,'contact-delete',externalTenantId,link.localId)},

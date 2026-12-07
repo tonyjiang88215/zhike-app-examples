@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {routeOpenApi} from './helpers/runtime-sdk.mjs';
 import {ZHIKE_OPEN_API_BASE} from '../src/server/platform-endpoints.ts';
+import {gqlListResult,parseGraphqlListQuery,v1Ok} from './helpers/graphql-mock.mjs';
 const built=await build({entryPoints:['src/app/webhooks/qiqi-customer.webhook.ts'],bundle:true,write:false,format:'esm',platform:'node',alias:{'@77-zhike/app-sdk/server':resolve('tests/helpers/runtime-sdk.mjs')}});
 const {handleQiqiCustomer:handler}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'));
 const context={invocationId:'test',attemptId:'test'};
@@ -18,7 +19,7 @@ function fixture() {
   const platform=await routeOpenApi(url,init);if(platform)return platform;
   state.calls++;
   if(String(url).includes('/idps/userinfo'))return Response.json({tenant_id:'tenant1',tenant_name:'test'});
-  if(String(url).includes('/v2/list'))return Response.json({json:JSON.stringify({data:{list:[{id:'external1',mobile:'13800000002'}]}})});
+  if(String(url).includes('/erx/api/v1/graphql'))return v1Ok(gqlListResult([{id:'external1',mobile:'13800000002'}]));
   if(init.method==='PATCH'){assert.match(init.headers['Idempotency-Key'],/^invocation:[a-f0-9]{64}$/);state.writes++;state.mobile=JSON.parse(init.body).values[PHONE];}
   return Response.json({recordId:'local1',values:{[PHONE]:state.mobile}});
  };
@@ -59,7 +60,7 @@ test('ERP 删除通知经完整 Handler 删除精确智客联系人，重复和�
  globalThis.fetch=async(url,init={})=>{
   const platform=await routeOpenApi(url,init);if(platform)return platform;
   if(String(url).includes('/idps/userinfo'))return Response.json({tenant_id:'tenant1',tenant_name:'test'});
-  if(String(url).endsWith('/v2/list'))return Response.json({json:JSON.stringify({data:{list:[]}})});
+  if(String(url).endsWith('/erx/api/v1/graphql'))return v1Ok(gqlListResult([]));
   assert.equal(String(url),`${ZHIKE_OPEN_API_BASE}/objects/contacts/records/local1`);
   if(init.method==='DELETE'){assert.match(init.headers['Idempotency-Key'],/^invocation:[a-f0-9]{64}$/);exists=false;deletes++;return new Response(null,{status:204});}
   return exists?Response.json({recordId:'local1',values:{}}):Response.json({code:'resource_not_found'},{status:404});
@@ -82,11 +83,13 @@ test('智客联系人删除经签名 Handler 调用 ERP delete，迟到创建不
   if(String(url).endsWith('/self'))return Response.json({workspaceId:'tenant1',clientId:'own-client'});
   if(String(url).includes('/idps/userinfo'))return Response.json({tenant_id:'tenant1',tenant_name:'test'});
   if(String(url).includes('/objects/contacts/records/'))return Response.json({code:'resource_not_found'},{status:404});
-  const payload=JSON.parse(JSON.parse(init.body).json);
-  if(payload.objectType==='Contact')return Response.json({json:JSON.stringify({data:{list:[]}})});
-  assert.equal(payload.objectType,'PublicContact');
-  if(String(url).endsWith('/delete')){assert.equal(payload.objectId,'external1');exists=false;deletes++;return Response.json({json:JSON.stringify({success:true})});}
-  assert.ok(String(url).endsWith('/list'));return Response.json({json:JSON.stringify({data:{list:exists?[{id:'external1'}]:[]}})});
+  const pathname=new URL(String(url)).pathname;
+  if(pathname==='/erx/api/v1/objects/PublicContact/external1'){assert.equal(init.method,'DELETE');exists=false;deletes++;return v1Ok({id:'external1'});}
+  assert.equal(pathname,'/erx/api/v1/graphql');
+  const query=parseGraphqlListQuery(JSON.parse(init.body));
+  if(query.objectType==='Contact')return v1Ok(gqlListResult([]));
+  assert.equal(query.objectType,'PublicContact');
+  return v1Ok(gqlListResult(exists?[{id:'external1'}]:[]));
  };
  async function send(eventType,deliveryId) {
   const body=JSON.stringify({webhookId:'w1',events:[{eventType,id:{workspaceId:'tenant1',objectSlug:'contacts',recordId:'local1'}}]});

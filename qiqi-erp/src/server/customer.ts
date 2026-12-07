@@ -1,6 +1,7 @@
 import { invocationLinks } from './idempotency.js';
-import { createWorkspaceMemberErp, erp } from './erp-api.js';
-import { ZHIKE_API_TOKEN } from '@77-zhike/app-sdk/server';
+import { createWorkspaceMemberErp, getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
+import { ZHIKE_API_TOKEN, type QiqiErpClient } from '@77-zhike/app-sdk/server';
 import { ZHIKE_OPEN_API_BASE } from './platform-endpoints.js';
 import { lookupLink } from './zhike-api.js';
 import { syncCustomerLink } from './customer-links.js';
@@ -11,7 +12,7 @@ import { requireCustomerSyncConfig } from './erp/customer-sync-config.js';
 const NAME_FIELD = 'name';
 const OWNER_FIELD = 'owner_id';
 type Customer = { id: string; name: string; ownerUserId?: string; externalObjectId: string; externalSystemCode: string };
-type ErpRequest = typeof erp;
+type ErpRequest = QiqiErpClient;
 
 function isPersonnelMappingMissing(error: unknown) {
   return error instanceof Error && error.message === 'personnel_mapping_missing';
@@ -24,14 +25,17 @@ function isPersonnelMappingMissing(error: unknown) {
  */
 async function reportCustomerCategoryOptions(configured: string, request: ErpRequest) {
   try {
-    const page = await request('/v2/list', { objectType: 'Customer',
-      fields: ['id', 'name', 'category', 'customerTypeId'], firstResult: 0, maxResult: 20, page: true }) as
-      { data?: { list?: Array<Record<string, unknown>>; page?: { count?: unknown } } };
-    const codes = [...new Set((page.data?.list ?? [])
+    const page = await queryErpList<Record<string, unknown>>(request, {
+      objectType: 'Customer',
+      fields: ['id', 'name', 'category', 'customerTypeId'],
+      firstResult: 0,
+      maxResult: 20,
+    });
+    const codes = [...new Set(page.list
       .map(row => (row.category as { code?: unknown } | undefined)?.code ?? row.category)
       .filter((value): value is string => typeof value === 'string' && value.length > 0))];
     console.warn('qiqi_customer_category_options', { configured,
-      total: page.data?.page?.count ?? null, sampledCodes: codes.join(' | ') });
+      total: Number.isSafeInteger(page.total) ? page.total : null, sampledCodes: codes.join(' | ') });
   } catch (error) {
     console.warn('qiqi_customer_category_options_failed', { reason: error instanceof Error ? error.message : 'unknown' });
   }
@@ -66,7 +70,7 @@ export async function syncCustomer(recordId: string, invocationId: string) {
   } catch (error) {
     if (!isPersonnelMappingMissing(error)) throw error;
     externalTenantId = (await connectionContext()).externalTenantId;
-    customerErp = erp;
+    customerErp = getWorkspaceErp();
     mapping = null;
     authSource = 'workspace-fallback';
     console.warn('qiqi_customer_workspace_fallback', { reason: 'personnel_mapping_missing' });
@@ -74,12 +78,23 @@ export async function syncCustomer(recordId: string, invocationId: string) {
   const config = await requireCustomerSyncConfig();
   const lookup = async (externalId?: string): Promise<Customer | null> => {
     if (externalId && !/^[A-Za-z0-9_-]{1,100}$/.test(externalId)) throw new Error('erp_customer_id_invalid');
-    const result = await customerErp('/v2/list', { objectType: 'Customer', firstResult: 0, maxResult: 2, page: true,
-      criteriaStr: externalId ? `id = '${externalId}'`
-        : `externalObjectId = '${recordId}' and externalObjectType = '${ERP_EXTERNAL_OBJECT_TYPE.account}'`
-          + ` and externalSystemCode = '${ERP_EXTERNAL_SYSTEM_CODE}'`,
-      fields: ['id', 'name', 'ownerUserId', 'externalObjectId', 'externalSystemCode'] });
-    const rows = result.data?.list;
+    const { list: rows } = await queryErpList<Customer>(customerErp, {
+      objectType: 'Customer',
+      firstResult: 0,
+      maxResult: 2,
+      includeTotal: false,
+      criteriaStr: externalId
+        ? 'id = :externalId'
+        : 'externalObjectId = :recordId and externalObjectType = :externalObjectType and externalSystemCode = :externalSystemCode',
+      variables: externalId
+        ? { externalId }
+        : {
+            recordId,
+            externalObjectType: ERP_EXTERNAL_OBJECT_TYPE.account,
+            externalSystemCode: ERP_EXTERNAL_SYSTEM_CODE,
+          },
+      fields: ['id', 'name', 'ownerUserId', 'externalObjectId', 'externalSystemCode'],
+    });
     if (!Array.isArray(rows) || rows.length > 1) throw new Error('qiqi_customer_lookup_invalid');
     const customer = rows[0] as Customer | undefined;
     if (customer && (!customer.id || customer.name !== name.trim()
@@ -92,14 +107,18 @@ export async function syncCustomer(recordId: string, invocationId: string) {
     createLinkSet, createLink, lookupLink, findCustomer: lookup,
     createCustomer: async () => {
       try {
-        return await customerErp('/v2/add', { objectType: 'Customer', data: {
-          name: name.trim(), abbrName: name.trim(), customerTypeId: config.customerTypeId,
-          'category.code': config.customerCategoryCode,
-          firstDealTime: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10),
-          ...(mapping ? { ownerUserId: mapping.externalId } : {}),
-          externalObjectId: recordId, externalObjectType: ERP_EXTERNAL_OBJECT_TYPE.account,
-          externalSystemCode: ERP_EXTERNAL_SYSTEM_CODE,
-        } });
+        return await customerErp.createObject<{ id: string }>('Customer', {
+          data: {
+            name: name.trim(), abbrName: name.trim(), customerTypeId: config.customerTypeId,
+            'category.code': config.customerCategoryCode,
+            firstDealTime: new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10),
+            ...(mapping ? { ownerUserId: mapping.externalId } : {}),
+            externalObjectId: recordId, externalObjectType: ERP_EXTERNAL_OBJECT_TYPE.account,
+            externalSystemCode: ERP_EXTERNAL_SYSTEM_CODE,
+          },
+          saveAsDraft: false,
+          ignoreWarning: true,
+        });
       } catch (error) {
         await reportCustomerCategoryOptions(config.customerCategoryCode, customerErp);
         throw error;

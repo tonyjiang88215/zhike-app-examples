@@ -32,9 +32,9 @@ test('缺页/403、未知规则、优先级冲突、停用、超范围以及零�
 });
 test('真实forward编排只查项目引用日历，外日历/外规则拒绝，公开日历故障保留合同事实',async()=>{
  const f=fixture(),calls=[],business={recordId:'crm-a',erpCustomerId:'erp-a',currencyCode:'CNY',asOfDate:f.asOfDate,contracts:[]};
- const source=async(key,type,fields,criteria)=>{calls.push({key,type,criteria});return key==='forward_stages'?ready([{id:'p1',stagesCount:0,stages:[]}]):f.sources[key.slice(8)]??ready([]);};
+ const source=async(key,type,fields,criteria,variables)=>{calls.push({key,type,criteria,variables});return key==='forward_stages'?ready([{id:'p1',stagesCount:0,stages:[]}]):f.sources[key.slice(8)]??ready([]);};
  const r=await readCustomerForward(business,f.projects,source);assert.equal(r.forecast.remainingLaborCost,78400);
- assert.equal(calls.find(r=>r.type==='WorkCalendarItem').criteria,"(calendarId = 'cal')");
+ assert.deepEqual(calls.find(r=>r.type==='WorkCalendarItem').variables,{calendarIds:['cal']});
  const denied=await readCustomerForward(business,f.projects,async(...args)=>args[1]==='WorkCalendarItem'?{status:'unavailable',code:'qiqi_object_access_denied'}:source(...args));
  assert.equal(denied.forecast.remainingLaborCost,null);assert.equal(denied.receipts.outstanding,0);
  for(const mutate of [s=>s.laborCalendarRules.rows[0].calendarId='other',s=>s.laborCalendars.rows[0].id='other']){const x=fixture();mutate(x.sources);assert.throws(()=>buildCustomerLabor(x),/scope_mismatch/);}
@@ -63,11 +63,11 @@ test('嵌套资源缺日期时只按可信资源ID读具体对象，日期缺失
  const run=async mutate=>{const f=fixture(),resources=[];
   for(const t of f.sources.tasks.rows[0].tasks)if(t.statusId!=='TaskStatus.done')for(const a of t.assignments){resources.push({...a});delete a.scheduledEnter;delete a.scheduledLeave;}
   mutate?.(resources);const calls=[];
-  const r=await readCustomerForward({recordId:'crm-a',erpCustomerId:'erp-a',currencyCode:'CNY',asOfDate:f.asOfDate,contracts:[]},f.projects,async(key,type,fields,criteria)=>{
-    calls.push({type,criteria});return key==='forward_laborProjectResources'?ready(resources):key==='forward_stages'?ready([{id:'p1',stagesCount:0,stages:[]}]):f.sources[key.slice(8)]??ready([]);});
+  const r=await readCustomerForward({recordId:'crm-a',erpCustomerId:'erp-a',currencyCode:'CNY',asOfDate:f.asOfDate,contracts:[]},f.projects,async(key,type,fields,criteria,variables)=>{
+    calls.push({type,criteria,variables});return key==='forward_laborProjectResources'?ready(resources):key==='forward_stages'?ready([{id:'p1',stagesCount:0,stages:[]}]):f.sources[key.slice(8)]??ready([]);});
   return {r,calls};
  };
- const good=await run();assert.equal(good.r.forecast.remainingLaborCost,78400);assert.equal(good.calls.filter(c=>c.type==='ProjectTaskAssignment').length,1);assert.ok(good.calls.find(c=>c.type==='ProjectTaskAssignment').criteria.includes("id = 'design-manager'"));
+ const good=await run();assert.equal(good.r.forecast.remainingLaborCost,78400);assert.equal(good.calls.filter(c=>c.type==='ProjectTaskAssignment').length,1);assert.ok(Object.values(good.calls.find(c=>c.type==='ProjectTaskAssignment').variables??{}).flat().includes('design-manager'));
  for(const mutate of [r=>r[0].taskId='foreign',r=>delete r[0].scheduledEnter,r=>r[1]={...r[0]}]){const {r}=await run(mutate);assert.equal(r.forecast.remainingLaborCost,null);assert.equal(r.sources.laborProjectResources.status,'unavailable');assert.equal(r.sources.tasks.status,'ready');}
 });
 test('阶段与非叶子快捷任务不查询资源日期，不浪费运行时出站次数',async()=>{

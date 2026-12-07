@@ -1,0 +1,22 @@
+{
+  "name": "@77-zhike/built-in-erx-operations",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "zhike": "zhike",
+    "build": "zhike build",
+    "dev": "zhike dev",
+    "upload": "zhike upload",
+    "test": "node --import ./tests/helpers/register-ts-specifier.mjs --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "validate": "zhike validate"
+  },
+  "devDependencies": {
+    "@77-zhike/app-sdk": "0.2.0-d7b1.20",
+    "@types/react": "^19.2.18",
+    "esbuild": "^0.25.12",
+    "react": "19.2.5",
+    "typescript": "5.9.3"
+  }
+}

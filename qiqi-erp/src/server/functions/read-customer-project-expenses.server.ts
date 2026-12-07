@@ -1,5 +1,6 @@
 import { readCustomerBusinessView } from '../business-view.js';
 import { createCurrentUserErp } from '../erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { createProjectCostData } from '../project-cost-data.js';
 
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
@@ -41,10 +42,14 @@ export default async function readCustomerProjectExpenses(input: { object: strin
     let total: number | undefined;
     while (true) {
       if (++pageCount > 30) throw new Error('customer_cost_page_limit_exceeded');
-      const response = await request('/v2/list', { objectType: 'Reimburse', fields: FIELDS,
-        criteriaStr: `reimburseItems.projectId = '${project.id}'`, firstResult: rows.length,
-        maxResult: PAGE_SIZE, page: true }) as { data?: { list?: unknown; page?: { count?: unknown } } };
-      const list = response.data?.list, count = response.data?.page?.count;
+      const { list, total: count } = await queryErpList(request, {
+        objectType: 'Reimburse',
+        fields: FIELDS,
+        criteriaStr: 'reimburseItems.projectId = :projectId',
+        variables: { projectId: project.id },
+        firstResult: rows.length,
+        maxResult: PAGE_SIZE,
+      });
       if (!Array.isArray(list) || list.length > PAGE_SIZE || !Number.isSafeInteger(count) || Number(count) < 0
         || (total !== undefined && total !== count)) throw new Error('customer_cost_page_invalid');
       total = Number(count);

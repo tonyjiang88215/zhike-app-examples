@@ -13,7 +13,7 @@ export default async function (input: { kind: MappingKind; query?: string; curso
   }
   const options = { query: input.query, offset: input.cursor === undefined ? 0 : Number(input.cursor), limit: input.kind === 'member' ? 50 : 20 };
   const page = await (input.kind === 'member' ? directory.listLoginPeople(options) : directory.listDepartments(options));
-  // ERP 单次 /v2/list 是这条链路里最贵的一跳（实测数百毫秒），下单次搜索的耗时和规模都记下来。
+  // ERP 单次目录查询是这条链路里最贵的一跳（实测数百毫秒），下单次搜索的耗时和规模都记下来。
   console.warn('qiqi_mapping_options_timing', { kind: input.kind, mode: 'search', totalMs: Date.now() - started,
     hasQuery: !!options.query, offset: options.offset, items: page.items.length, hasMore: page.nextOffset !== null });
   return { option: null, items: page.items.map(label), nextCursor: page.nextOffset === null ? null : String(page.nextOffset) };

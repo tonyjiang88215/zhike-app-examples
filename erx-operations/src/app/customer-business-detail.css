@@ -1,0 +1,530 @@
+.customer-business-detail { color: var(--foreground); display: flex; flex-direction: column; gap: 24px; min-width: 0; font-size: 14px; }
+.customer-business-detail h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.customer-business-detail p { line-height: 1.65; }
+.customer-business-detail .native-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 0; border-bottom: 0; }
+.customer-business-detail .native-tabs button, .customer-business-detail .native-button { font: inherit; border: 0; padding: 9px 12px; border-radius: calc(var(--radius) * .5); color: var(--muted-foreground); background: transparent; }
+.customer-business-detail .native-tabs button[aria-selected="true"] { color: var(--foreground); background: var(--secondary); }
+.customer-business-detail .native-button.link { padding: 0; color: var(--primary); }
+.customer-business-detail .native-button:disabled { opacity: .5; }
+.business-three-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 24px; padding: 24px; border-radius: var(--radius); background: color-mix(in srgb, var(--business-accent, var(--chart-3)) 5%, var(--card)); border: 1px solid var(--border); }
+.business-three-questions > div { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.business-three-questions span, .business-three-questions small { color: var(--muted-foreground); font-size: 12px; line-height: 1.65; }
+.business-three-questions strong { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.business-three-questions strong.business-pending-value { font-size: 22px; }
+.business-overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: stretch; }
+.business-visual-panel { padding: 24px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); min-width: 0; }
+.business-visual-panel header { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+.business-visual-panel header p { margin: 8px 0 0; color: var(--muted-foreground); font-size: 12px; }
+.business-coverage-label { padding: 4px 8px; font-size: 12px; color: var(--muted-foreground); background: var(--muted); border-radius: calc(var(--radius) * .5); white-space: nowrap; }
+.business-coverage-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 80px), 1fr)); gap: 12px; margin: 36px 0; }
+.business-coverage-flow > div { display: flex; flex-direction: column; gap: 16px; padding: 20px 8px; background: var(--muted); border-radius: var(--radius); }
+.business-coverage-flow span { font-size: 12px; color: var(--muted-foreground); }
+.business-coverage-flow strong { font-weight: 500; font-size: 14px; }
+.business-scope-note, .business-chart-reference { color: var(--muted-foreground); font-size: 12px; line-height: 1.65; margin: 18px 0 0; }
+.business-cash-totals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; margin: 28px 0; }
+.business-cash-totals > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.business-cash-totals span { font-size: 12px; color: var(--muted-foreground); }
+.business-cash-totals strong { font-size: 25px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.business-warning { color: var(--option-red); }
+.business-funds-chart { border-top: 1px solid var(--border); padding-top: 24px; margin-top: 14px; }
+.business-funds-row { margin-bottom: 26px; }
+.business-funds-label { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.business-funds-label small { color: var(--muted-foreground); font-size: 12px; }
+.business-funds-label strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.business-funds-track { height: 14px; position: relative; background: var(--muted); border-radius: 4px; }
+.business-funds-fill, .business-funds-overdue { position: absolute; top: 0; height: 100%; border-radius: 3px; transition: width .25s ease, left .25s ease; }
+.business-funds-invoice { background: var(--chart-4); }
+.business-funds-received { background: var(--business-accent, var(--chart-3)); }
+.business-funds-outstanding { background: color-mix(in srgb, var(--chart-4) 30%, var(--muted)); }
+.business-funds-overdue { background: color-mix(in srgb, var(--option-red) 65%, var(--card)); }
+.business-contract-marker, .business-zero-marker { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--muted-foreground); transform: translateX(-1px); }
+.business-zero-marker { background: var(--foreground); }
+.business-small-mark { position: absolute; width: 5px; height: 5px; top: 4px; border-radius: 50%; transform: translateX(-50%); }
+.business-funds-axis { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.business-chart-legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted-foreground); }
+.business-chart-legend span { width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--option-red) 65%, var(--card)); }
+.business-project-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 18px; margin-top: 20px; }
+.business-expense-projects { display: grid; gap: 24px; margin-top: 24px; }
+.business-expense-projects > article { padding-top: 20px; border-top: 1px solid var(--border); min-width: 0; }
+.business-expense-currency { margin-top: 18px; }
+.business-project-amounts { display: flex; flex-wrap: wrap; gap: 28px; margin-top: 24px; }
+.business-project-amounts dt { font-size: 12px; color: var(--muted-foreground); }
+.business-project-amounts dd { margin: 8px 0 0; font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.business-cost-coverage { margin: 24px 0; }
+.business-cost-coverage > div { padding: 18px 0; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--border); }
+.business-cost-coverage dd { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.business-cost-coverage dd strong { font-weight: 500; }
+.business-cost-coverage dd span { color: var(--muted-foreground); font-size: 12px; }
+.business-empty { padding: 32px 20px; background: var(--muted); border-radius: var(--radius); }
+.business-empty p { color: var(--muted-foreground); font-size: 13px; }
+.business-detail-source { border-top: 1px solid var(--border); padding-top: 18px; color: var(--muted-foreground); font-size: 12px; line-height: 1.65; }
+@media (max-width: 570px) {
+  .customer-business-detail { gap: 18px; }
+  .business-visual-panel, .business-three-questions { padding: 18px; }
+  .business-three-questions { gap: 20px; }
+  .business-three-questions > div + div { padding-top: 16px; border-top: 1px solid var(--border); }
+  .business-coverage-flow { margin: 24px 0; }
+  .business-cash-totals strong { font-size: 22px; }
+  .customer-business-detail .native-tabs button { padding: 8px 6px; font-size: 13px; }
+  .business-overview-grid > section:nth-child(2) { order: -1; }
+}
+@media (prefers-reduced-motion: reduce) { .business-funds-fill, .business-funds-overdue { transition: none; } }
+.business-top-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:16px; }
+.business-top-cards > div { padding:20px; display:flex; flex-direction:column; gap:10px; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); }
+.business-top-cards span,.business-top-cards small { color:var(--muted-foreground); font-size:12px; }
+.business-top-cards strong { font-size:25px; font-variant-numeric:tabular-nums; }
+.business-lens-bar { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+.business-lens-bar > div { display:flex; flex-direction:column; gap:8px; }
+.business-lens-bar span { font-size:12px; color:var(--muted-foreground); }
+.business-lens-bar select { padding:9px 12px; max-width:100%; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); color:var(--foreground); font:inherit; }
+.business-profit { color:var(--business-accent, var(--chart-3)); }
+.business-waterfall { display:flex; gap:30px; height:280px; padding:45px 0 10px; margin-top:10px; }
+.business-waterfall-column { flex:1; min-width:0; display:flex; flex-direction:column; gap:14px; text-align:center; font-size:12px; color:var(--muted-foreground); }
+.business-waterfall-plot { position:relative; height:210px; width:100%; }
+.business-waterfall-bar { position:absolute; width:68%; left:16%; border-radius:5px; background:var(--business-accent, var(--chart-3)); min-height:2px; }
+.business-waterfall-bar.cost { background:var(--chart-2); }
+.business-waterfall-bar.loss { background:var(--option-red); }
+.business-waterfall-zero { position:absolute; left:0; right:0; border-top:1px solid var(--border); }
+.business-waterfall-link { position:absolute; left:84%; width:calc(16% + 30px); border-top:1px dashed var(--muted-foreground); }
+.business-waterfall-number { position:absolute; top:-30px; left:0; right:0; white-space:nowrap; color:var(--foreground); font-size:13px; font-variant-numeric:tabular-nums; }
+.business-waterfall-unknown { display:flex; align-items:center; justify-content:center; height:100%; border:1px dashed var(--border); border-radius:var(--radius); background:var(--muted); }
+.business-pressure-numbers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:20px; margin:28px 0; }
+.business-pressure-numbers > div { display:flex; flex-direction:column; gap:10px; }
+.business-pressure-numbers span { color:var(--muted-foreground); font-size:12px; }
+.business-pressure-numbers strong { font-size:23px; font-variant-numeric:tabular-nums; }
+.business-pressure-track { position:relative; display:flex; height:24px; border-radius:6px; background:var(--muted); margin:22px 0; }
+.business-pressure-track .spent { background:var(--chart-2); border-radius:6px 0 0 6px; }
+.business-pressure-track .additional { background:var(--chart-4); }
+.business-pressure-track i { position:absolute; top:-6px; bottom:-6px; width:2px; background:var(--foreground); }
+.business-pressure-control { display:flex; align-items:center; gap:20px; font-size:13px; }
+.business-pressure-control input { flex:1; min-width:0; accent-color:var(--primary); }
+.business-pressure-presets { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.business-pressure-presets .native-button { background:var(--secondary); color:var(--foreground); }
+.business-whole-funds { border:1px solid var(--border); border-radius:var(--radius); background:var(--card); padding:20px 24px; margin-top:16px; }
+.business-whole-funds h4 { margin:0 0 18px; }
+.business-whole-funds dl,.business-budget-grid dl { display:flex; flex-wrap:wrap; gap:24px; }
+.business-whole-funds dt,.business-budget-grid dt { color:var(--muted-foreground); font-size:12px; }
+.business-whole-funds dd,.business-budget-grid dd { margin:8px 0 0; font-size:18px; font-variant-numeric:tabular-nums; }
+.business-investment-list { display:grid; gap:26px; margin-top:24px; }
+.business-investment-list article { padding-top:16px; border-top:1px solid var(--border); }
+.business-investment-list h4 small { color:var(--muted-foreground); font-size:12px; font-weight:400; }
+.business-cost-bars { display:grid; gap:14px; }
+.business-cost-bars > div { display:grid; grid-template-columns:140px minmax(30px,1fr) minmax(95px,auto); gap:16px; align-items:center; font-size:12px; }
+.business-cost-bars > div > div { height:10px; border-radius:3px; background:var(--muted); }
+.business-cost-bars i { display:block; height:10px; border-radius:3px; background:var(--chart-2); }
+.business-cost-bars strong { text-align:right; font-variant-numeric:tabular-nums; }
+.business-delivery-progress { margin-top:22px; font-size:12px; color:var(--muted-foreground); }
+.business-delivery-progress > div { background:var(--muted); height:7px; border-radius:4px; margin-top:10px; }
+.business-delivery-progress i { display:block; height:7px; border-radius:4px; background:var(--business-accent, var(--chart-3)); }
+.business-budget-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:24px; margin-top:22px; }
+.business-budget-grid > article { border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+@media(max-width:570px) {
+ .business-top-cards { grid-template-columns:1fr 1fr; gap:10px; }
+ .business-top-cards > div { padding:14px; }
+ .business-top-cards strong { font-size:19px; overflow-wrap:anywhere; }
+ .business-waterfall { gap:15px; height:240px; }
+ .business-waterfall-number { font-size:11px; white-space:normal; }
+ .business-waterfall-link { width:calc(16% + 15px); }
+ .business-cost-bars > div { grid-template-columns:105px minmax(20px,1fr) minmax(80px,auto); gap:8px; }
+}
+/* 共用资金摘要始终在页签上方，缩短首屏以突出图和计划。 */
+.customer-business-detail { gap:14px; }
+.business-top-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0; border-bottom:1px solid var(--border); padding:8px 0 14px; }
+.business-top-cards > div { border:0; border-radius:0; padding:0 18px; background:transparent; display:grid; grid-template-columns:auto 1fr; gap:5px 12px; align-items:baseline; }
+.business-top-cards > div:first-child { padding-left:0; }
+.business-top-cards > div + div { border-left:1px solid var(--border); }
+.business-top-cards strong { font-size:22px; font-weight:600; }
+.business-top-cards small { grid-column:1 / -1; font-size:11px; }
+.business-tab-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.business-tab-tools { margin-left:auto; }
+.business-overview-grid { gap:18px; }
+.business-visual-panel { padding:20px; }
+.business-lens-bar > div { flex-direction:row; align-items:baseline; gap:10px; }
+.business-plan-totals { display:flex; flex-wrap:wrap; gap:12px 22px; margin:22px 0 16px; }
+.business-plan-totals > div { display:flex; flex-direction:column; gap:7px; }
+.business-plan-totals span { color:var(--muted-foreground); font-size:12px; }
+.business-plan-totals strong { font-size:21px; font-variant-numeric:tabular-nums; }
+.business-plan-track { display:flex; height:12px; background:var(--muted); border-radius:3px; overflow:hidden; }
+.business-plan-track .late { background:var(--option-red); }
+.business-plan-track .planned { background:var(--business-accent, var(--chart-3)); }
+.business-plan-track .unscheduled { background:var(--chart-4); opacity:.45; }
+.business-plan-legend,.business-gantt-legend { display:flex; flex-wrap:wrap; gap:16px; font-size:11px; color:var(--muted-foreground); margin:10px 0 18px; }
+.business-plan-legend span:before { content:'■'; margin-right:5px; }
+.business-plan-legend span:nth-child(1):before { color:var(--option-red); }
+.business-plan-legend span:nth-child(2):before { color:var(--business-accent, var(--chart-3)); }
+.business-plan-legend span:nth-child(3):before { color:var(--chart-4); }
+.business-receipt-agenda > div { display:grid; grid-template-columns:48px 1fr auto; gap:14px; padding:14px 0; border-bottom:1px solid var(--border); align-items:center; font-size:13px; }
+.business-receipt-agenda > div > div { display:flex; flex-direction:column; gap:6px; }
+.business-receipt-agenda small { color:var(--muted-foreground); }
+.business-forward-coverage { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; background:var(--muted); border-radius:var(--radius); padding:12px; font-size:12px; margin-top:20px; }
+.business-forward-coverage span { color:var(--muted-foreground); }
+.business-gantt-scroll { overflow-x:auto; margin-top:14px; }
+.business-gantt { min-width:680px; font-size:12px; }
+.business-gantt-axis,.business-gantt-row { display:grid; grid-template-columns:180px 1fr; }
+.business-gantt-axis { height:48px; }
+.business-gantt-axis > div { position:relative; margin-right:75px; }
+.business-gantt-axis > div > span { position:absolute; color:var(--muted-foreground); transform:translateX(-50%); }
+.business-gantt-axis > div > span:first-child { transform:none; }
+.business-gantt-axis strong { position:absolute; top:22px; font-size:10px; color:var(--primary); white-space:nowrap; transform:translateX(-50%); }
+.business-gantt-row { border-top:1px solid var(--border); min-height:62px; }
+.business-gantt-row > div:first-child { display:flex; flex-direction:column; justify-content:center; gap:5px; padding-right:18px; }
+.business-gantt-row > div:first-child strong { font-size:12px; font-weight:500; }
+.business-gantt-row small { color:var(--muted-foreground); font-size:10px; }
+.business-gantt-lane { position:relative; margin-right:75px; background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),var(--border) calc(25% - 1px),var(--border) 25%); }
+.business-gantt-lane.stage,.business-gantt-legend .stage { color:var(--chart-1); }
+.business-gantt-lane.task,.business-gantt-legend .task { color:var(--primary); }
+.business-gantt-lane.receipt,.business-gantt-legend .receipt { color:var(--business-accent, var(--chart-3)); }
+.business-gantt-bar { position:absolute; top:18px; height:12px; background:currentColor; opacity:.4; border-radius:3px; }
+.business-gantt-today { position:absolute; border-left:1px dashed var(--primary); top:0; bottom:0; opacity:.5; }
+.business-gantt-event { position:absolute; top:10px; transform:translateX(-50%); padding:0; width:25px; height:26px; font-size:25px; line-height:25px; color:inherit; border:0; background:transparent; cursor:pointer; }
+.business-gantt-event small { position:absolute; top:28px; left:14px; white-space:nowrap; font-size:10px; }
+.business-gantt-event small.before { left:auto; right:14px; }
+.business-gantt-resource > div:last-child { padding:18px 12px; color:var(--muted-foreground); background:repeating-linear-gradient(135deg,var(--muted) 0,var(--muted) 6px,transparent 6px,transparent 12px); }
+.business-plan-details { margin-top:18px; border:1px solid var(--border); background:var(--muted); padding:16px; border-radius:var(--radius); }
+.business-plan-details h4 { margin:0; }
+.business-plan-details dl { display:flex; gap:24px; flex-wrap:wrap; }
+.business-plan-details dt { color:var(--muted-foreground); font-size:11px; }
+.business-plan-details dd { margin:6px 0 0; }
+.business-forecast-flow { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:22px; }
+.business-forecast-flow > div { min-width:120px; flex:1; display:flex; flex-direction:column; gap:8px; padding:14px; background:var(--muted); border-radius:var(--radius); border:1px dashed var(--border); }
+.business-forecast-flow span,.business-forecast-flow small { color:var(--muted-foreground); font-size:11px; }
+.business-forecast-flow strong { font-size:20px; }
+.business-pressure { margin-top:0; }
+.business-pressure-numbers { margin:20px 0; }
+@media (max-width:850px) {
+ .business-top-cards > div { padding:0 10px; grid-template-columns:1fr; }
+ .business-top-cards strong { font-size:20px; }
+ .business-top-cards small { font-size:10px; }
+}
+@media (max-width:570px) {
+ .business-top-cards { grid-template-columns:1fr 1fr; gap:14px 0; }
+ .business-top-cards > div { padding:0 12px; }
+ .business-top-cards > div:nth-child(3) { border-left:0; padding-left:0; }
+ .business-tab-row { flex-wrap:wrap; }
+ .business-tab-tools { margin-left:auto; }
+ .business-lens-bar > div { flex-direction:column; gap:6px; }
+ .business-forecast-flow { gap:8px; }
+ .business-forecast-flow > span { display:none; }
+ .business-plan-totals strong { font-size:18px; }
+ .business-receipt-agenda > div { grid-template-columns:35px 1fr auto; gap:8px; font-size:12px; }
+}
+.business-compact-funds .business-cash-totals { display:none; }
+.business-compact-funds .business-funds-chart { padding-top:12px; }
+.business-compact-funds .business-funds-row { margin-bottom:14px; }
+.business-compact-funds .business-funds-track { height:9px; }
+.business-compact-funds .business-funds-label { margin-bottom:6px; font-size:12px; }
+.business-compact-funds .business-scope-note { margin-top:10px; }
+.business-compact-funds + .business-forward-receipts { margin-top:14px; }
+.business-compact-funds .business-cash-totals strong { font-size:20px; }
+.business-operating-stack { display:grid; grid-template-columns:auto 1fr; column-gap:16px; margin:16px 0 10px; }
+.business-stack-scale { display:flex; flex-direction:column; justify-content:space-between; color:var(--muted-foreground); font-size:10px; padding:30px 0 0; }
+.business-stack-plot { height:210px; position:relative; padding-top:30px; border-bottom:1px solid var(--border); }
+.business-stack-total { position:absolute; top:0; left:0; right:0; text-align:center; font-size:12px; font-weight:500; }
+.business-stack-bar { display:flex; flex-direction:column-reverse; position:absolute; top:30px; bottom:0; left:30%; width:40%; }
+.business-stack-bar .actual { background:var(--chart-2); }
+.business-stack-bar .remaining { background:repeating-linear-gradient(135deg,var(--chart-4) 0,var(--chart-4) 3px,color-mix(in srgb,var(--chart-4) 25%,var(--background)) 3px,color-mix(in srgb,var(--chart-4) 25%,var(--background)) 7px); }
+.business-forward-receipts .business-stack-bar .remaining { background:color-mix(in srgb,var(--chart-2) 30%,var(--background)); }
+.business-stack-unknown { position:absolute; top:60px; left:76%; width:24%; text-align:center; border:1px dashed var(--border); background:var(--background); font-size:11px; color:var(--muted-foreground); padding:8px 0; }
+.business-stack-values { grid-column:1 / -1; display:flex; gap:20px; justify-content:space-around; flex-wrap:wrap; font-size:11px; margin-top:12px; }
+.business-stack-values > div { display:grid; grid-template-columns:auto 1fr; column-gap:6px; align-items:center; }
+.business-stack-values strong { grid-column:2; font-size:15px; font-weight:500; }
+.business-stack-values span { width:7px; height:7px; background:var(--chart-2); }
+.business-stack-values span.remaining { background:var(--chart-4); }
+.business-forward-receipts .business-stack-values span.remaining { background:color-mix(in srgb,var(--chart-2) 30%,var(--background)); }
+.business-income-observation { display:flex; gap:28px; margin-top:15px; }
+.business-income-observation > div { display:flex; flex-direction:column; gap:5px; }
+.business-income-observation span { font-size:11px; color:var(--muted-foreground); }
+.business-income-observation strong { font-size:16px; font-weight:500; }
+.business-labor-details { border-top:1px solid var(--border); margin-top:18px; padding-top:16px; }
+.business-labor-details h4 { margin:0; }
+.business-labor-table-scroll { overflow-x:auto; }
+.business-labor-details table { width:100%; border-collapse:collapse; font-size:11px; margin-top:12px; }
+.business-labor-details th,.business-labor-details td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+.business-labor-details th { color:var(--muted-foreground); font-weight:500; }
+.business-labor-details td:not(:first-child) { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.business-labor-details td strong,.business-labor-details td small { display:block; }
+.business-labor-details td small { margin-top:3px; color:var(--muted-foreground); }
+
+.business-complete-waterfall { --waterfall-gap:24px; position:relative; margin:8px 0 0; padding:38px 0 4px 44px; gap:var(--waterfall-gap); height:260px; }
+.business-complete-waterfall .business-waterfall-plot { height:190px; }
+.business-waterfall-axis { position:absolute; top:38px; height:190px; left:0; width:38px; font-size:10px; color:var(--muted-foreground); font-variant-numeric:tabular-nums; }
+.business-waterfall-axis span { position:absolute; left:0; transform:translateY(-50%); }
+.business-waterfall-summary { display:flex; align-items:baseline; gap:10px; margin:18px 0 0; }
+.business-waterfall-summary strong { font-size:30px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.business-waterfall-summary span { font-size:11px; color:var(--muted-foreground); }
+.business-complete-waterfall .business-waterfall-bar { width:62%; left:19%; border-radius:4px; background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 78%,var(--muted-foreground)); }
+.business-complete-waterfall .business-waterfall-bar.cost { background:color-mix(in srgb,var(--option-orange) 36%,var(--muted-foreground)); }
+.business-complete-waterfall .business-waterfall-bar.future { background:color-mix(in srgb,var(--option-orange) 30%,var(--background)); border:1px dashed color-mix(in srgb,var(--option-orange) 55%,var(--muted-foreground)); box-sizing:border-box; }
+.business-complete-waterfall .business-waterfall-bar.balance { background:var(--option-purple); }
+.business-complete-waterfall .business-waterfall-number { font-weight:600; font-size:12px; }
+.business-complete-waterfall .business-waterfall-link { left:81%; width:calc(38% + var(--waterfall-gap)); border-color:color-mix(in srgb,var(--muted-foreground) 45%,transparent); }
+.business-waterfall-gridline { position:absolute; left:0; right:0; border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent); }
+.business-complete-waterfall .business-waterfall-zero { border-color:color-mix(in srgb,var(--foreground) 25%,var(--border)); }
+.business-income-unreceived,.business-income-received { display:block; width:100%; }
+.business-income-unreceived { background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 35%,var(--background)); }
+.business-income-received { background:var(--business-accent, var(--chart-3)); }
+.business-waterfall-legend { display:flex; flex-wrap:wrap; gap:14px; color:var(--muted-foreground); font-size:10px; }
+.business-waterfall-legend span::before { content:''; display:inline-block; width:7px; height:7px; margin-right:5px; background:var(--business-accent, var(--chart-3)); }
+.business-waterfall-legend .cost::before { background:color-mix(in srgb,var(--option-orange) 55%,var(--muted-foreground)); }
+.business-waterfall-legend .future::before { background:var(--chart-4); }
+.business-chart-actions { display:flex; justify-content:flex-end; margin-top:4px; font-size:11px; }
+.business-chart-basis { margin-top:14px; padding:14px 16px; background:var(--muted); border-radius:var(--radius); font-size:12px; color:var(--muted-foreground); }
+.business-chart-basis h4 { margin:0 0 10px; color:var(--foreground); font-size:12px; }
+.business-chart-basis p { margin:8px 0 0; }
+.business-forward-receipts .business-cash-totals { margin:20px 0 16px; }
+.business-forward-receipts .business-chart-reference { margin-top:0; }
+.business-forward-receipts .business-funds-chart { display:grid; gap:18px; margin-top:14px; padding:20px 0 22px; border-bottom:1px solid var(--border); }
+.business-forward-receipts .business-funds-row { display:grid; grid-template-columns:48px minmax(50px,1fr) minmax(100px,auto); align-items:center; gap:14px; margin:0; }
+.business-funds-title { font-size:12px; color:var(--muted-foreground); }
+.business-forward-receipts .business-funds-track { height:9px; border-radius:3px; }
+.business-funds-value { display:flex; align-items:baseline; justify-content:flex-end; gap:8px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.business-funds-value strong { font-size:13px; font-weight:500; }
+.business-funds-value small { font-size:10px; color:var(--muted-foreground); min-width:35px; text-align:right; }
+.business-receipt-plan-header { display:flex; justify-content:space-between; align-items:center; margin-top:20px; gap:10px; }
+.business-receipt-plan-header h4 { margin:0; font-size:12px; font-weight:600; }
+.business-receipt-plan-header > strong { font-size:13px; color:var(--business-accent, var(--chart-3)); font-variant-numeric:tabular-nums; }
+.business-receipt-empty { margin:14px 0 0; font-size:12px; color:var(--muted-foreground); }
+.business-receipt-unplanned { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:14px; margin-top:16px; font-size:12px; color:var(--muted-foreground); }
+.business-receipt-unplanned strong { color:var(--foreground); font-weight:500; font-variant-numeric:tabular-nums; }
+.business-receipt-unplanned .native-button { margin-left:auto; }
+@media (max-width:700px) { .business-complete-waterfall { --waterfall-gap:12px; padding-left:36px; } .business-waterfall-axis { width:30px; font-size:9px; } .business-complete-waterfall .business-waterfall-number { font-size:10px; } .business-waterfall-summary { flex-wrap:wrap; gap:4px; } .business-forward-receipts .business-funds-row { gap:8px; grid-template-columns:42px minmax(35px,1fr) auto; } .business-funds-value { gap:4px; } .business-funds-value strong { font-size:12px; } }
+
+.business-waterfall-summary > div { display:flex; flex-direction:column; gap:5px; min-width:0; }
+.business-waterfall-summary { gap:28px; margin-bottom:12px; }
+.business-waterfall-summary strong { font-size:24px; }
+.business-funds-contract { background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 24%,var(--muted-foreground)); }
+.business-forward-receipts .business-funds-row { grid-template-columns:60px minmax(35px,1fr) minmax(100px,auto); }
+.business-forward-receipts .business-funds-chart { border-bottom:0; padding-bottom:0; }
+
+.business-waterfall-legend .unreceived::before { background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 35%,var(--background)); }
+.business-waterfall-legend .future::before { background:color-mix(in srgb,var(--option-orange) 30%,var(--background)); }
+.business-waterfall-legend .balance::before { background:var(--option-purple); }
+
+/* 四页按详情容器宽度统一布局，数值列共享同一轨道。 */
+.customer-business-detail { container-type:inline-size; }
+.business-top-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; }
+.business-top-cards > div { grid-template-columns:1fr; padding:6px 12px; }
+.business-top-cards strong { white-space:nowrap; font-size:21px; }
+.business-top-cards small { display:none; }
+.business-shared-funds-grid { grid-template-columns:60px minmax(45px,1fr) 112px 46px; }
+.business-shared-funds-grid .business-funds-row { display:contents; }
+.business-shared-funds-grid strong,.business-shared-funds-grid small { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.business-shared-funds-grid strong { font-size:13px; }
+.business-shared-funds-grid small { font-size:10px; color:var(--muted-foreground); }
+.business-receipt-milestones { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:12px; margin:16px 0; }
+.business-receipt-milestones > div { display:flex; flex-direction:column; gap:8px; border-left:2px solid var(--business-accent, var(--chart-3)); padding-left:10px; }
+.business-receipt-milestones time { color:var(--muted-foreground); font-size:12px; }
+.business-receipt-milestones strong { font-size:15px; font-variant-numeric:tabular-nums; }
+.business-five-waterfall { padding-left:0; --waterfall-gap:18px; gap:var(--waterfall-gap); }
+.business-waterfall-continuous-zero { position:absolute; left:0; right:0; border-top:1px solid var(--border); }
+.business-five-waterfall .future-income { background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 35%,var(--background)); }
+.business-five-waterfall .business-waterfall-bar.income:not(.future-income) { background:var(--business-accent, var(--chart-3)); }
+.business-five-waterfall .business-waterfall-number { font-size:13px; }
+.business-operating-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr)); gap:14px; }
+.business-operating-stats > div { border:1px solid var(--border); border-radius:var(--radius); padding:16px; display:flex; flex-direction:column; gap:10px; background:var(--card); }
+.business-operating-stats span { color:var(--muted-foreground); font-size:12px; }
+.business-operating-stats strong { font-size:19px; font-variant-numeric:tabular-nums; }
+.business-project-links { display:grid; gap:12px; }
+.business-project-links > div,.business-other-investment { display:flex; gap:20px; align-items:center; flex-wrap:wrap; }
+.business-project-links span,.business-other-investment span { color:var(--muted-foreground); font-size:12px; }
+@container (max-width:850px) { .business-overview-grid { grid-template-columns:1fr; } .business-top-cards { grid-template-columns:1fr 1fr; } .business-top-cards > div { border-left:0; } }
+@container (max-width:470px) { .business-top-cards { grid-template-columns:1fr; } .business-shared-funds-grid { grid-template-columns:55px minmax(35px,1fr) 105px 42px; gap:8px; } .business-five-waterfall { --waterfall-gap:8px; } .business-five-waterfall .business-waterfall-number { font-size:11px; } .business-operating-stats { grid-template-columns:1fr 1fr; } }
+.business-labor-table-scroll table { width:100%; border-collapse:collapse; font-size:13px; margin-top:12px; }
+.business-labor-table-scroll th,.business-labor-table-scroll td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+.business-labor-table-scroll th { font-weight:500; color:var(--muted-foreground); }
+.business-shared-funds-grid .business-funds-outstanding { background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 35%,var(--background)); }
+
+
+/* 预计值沿用原色系，以斜纹区别已发生事实。 */
+.business-five-waterfall .business-waterfall-bar.future-income,.business-waterfall-legend .unreceived::before {
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--business-accent, var(--chart-3)) 38%,var(--background)) 0 4px,color-mix(in srgb,var(--business-accent, var(--chart-3)) 16%,var(--background)) 4px 8px);
+}
+.business-five-waterfall .business-waterfall-bar.future,.business-waterfall-legend .future::before {
+  background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--option-orange) 40%,var(--background)) 0 4px,color-mix(in srgb,var(--option-orange) 15%,var(--background)) 4px 8px);
+}
+.business-receipt-plan-header > span { font-size:12px; color:var(--muted-foreground); }
+.business-receipt-plan-header > span strong { color:var(--business-accent, var(--chart-3)); margin-left:8px; font-variant-numeric:tabular-nums; }
+.business-receipt-timeline { display:flex; list-style:none; padding:0; margin:24px 0 10px; overflow-x:auto; }
+.business-receipt-timeline li { flex:1; min-width:96px; position:relative; display:flex; flex-direction:column; gap:8px; padding:0 8px 8px 0; }
+.business-receipt-timeline li::after { content:''; position:absolute; left:0; right:0; top:27px; height:1px; background:var(--border); }
+.business-receipt-timeline li:last-child::after { right:calc(100% - 5px); }
+.business-receipt-timeline time,.business-receipt-timeline small { font-size:11px; color:var(--muted-foreground); white-space:nowrap; }
+.business-receipt-timeline i { width:7px; height:7px; border-radius:50%; background:var(--business-accent, var(--chart-3)); z-index:1; margin:0 0 2px; }
+.business-receipt-timeline strong { font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.business-receipt-timeline .overdue strong,.business-receipt-timeline .overdue small { color:var(--destructive); }
+.business-receipt-timeline .overdue i { background:var(--destructive); }
+.business-receipt-timeline .today { min-width:58px; flex:.6; }
+.business-receipt-timeline .today time { color:var(--foreground); }
+.business-receipt-timeline .today i { background:var(--background); border:2px solid var(--muted-foreground); box-sizing:border-box; }
+.business-receipt-status { padding:3px 8px; border-radius:var(--radius); background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 12%,var(--background)); color:var(--business-accent, var(--chart-3)); font-size:12px; white-space:nowrap; }
+.business-receipt-status.overdue { color:var(--destructive); background:color-mix(in srgb,var(--destructive) 8%,var(--background)); }
+.business-receipt-details table thead { background:var(--muted); }
+.business-receipt-details .native-button { padding:0; text-align:left; height:auto; }
+.business-money-cell { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.business-operating-progress { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.business-progress-card { display:flex; align-items:center; gap:22px; padding:24px; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); }
+.business-progress-circle { width:98px; height:98px; border-radius:50%; flex-shrink:0; display:grid; place-items:center; position:relative; }
+.business-progress-circle::before { content:''; position:absolute; inset:8px; border-radius:50%; background:var(--card); }
+.business-progress-circle > strong { position:relative; font-size:19px; font-variant-numeric:tabular-nums; }
+.business-progress-card > div:last-child { display:flex; flex-direction:column; gap:8px; }
+.business-progress-card h3 { margin:0; font-size:14px; }
+.business-progress-card span { font-size:12px; color:var(--muted-foreground); }
+.business-gantt-row.late > div > strong,.business-gantt-event.late,.business-gantt-legend .late { color:var(--destructive); }
+.business-gantt-bar.late { opacity:1; background:color-mix(in srgb,var(--destructive) 18%,var(--background)); border:1px solid color-mix(in srgb,var(--destructive) 50%,var(--border)); box-sizing:border-box; }
+.business-gantt-row small .native-button { padding:0; height:auto; font-size:11px; }
+.business-cost-resource-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.business-cost-resource-grid > section { min-width:0; }
+.business-person-cards { display:grid; gap:12px; margin-top:16px; }
+.business-person-card { border-bottom:1px solid var(--border); padding-bottom:14px; }
+.business-person-card:last-child { border:0; padding-bottom:0; }
+.business-person-card header { display:flex; justify-content:space-between; gap:16px; align-items:center; font-size:13px; }
+.business-person-card header span { color:var(--muted-foreground); font-size:12px; font-variant-numeric:tabular-nums; }
+.business-person-progress { height:9px; margin:14px 0 10px; border-radius:4px; background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 20%,var(--background)); overflow:hidden; }
+.business-person-progress i { display:block; height:100%; background:var(--business-accent, var(--chart-3)); }
+.business-person-progress.unknown { background:repeating-linear-gradient(135deg,var(--muted) 0 4px,var(--background) 4px 8px); }
+.business-person-values { display:flex; justify-content:space-between; gap:16px; }
+.business-person-values > div { display:flex; flex-direction:column; gap:5px; font-size:13px; }
+.business-person-values > div:last-child { text-align:right; }
+.business-person-values span { font-size:12px; color:var(--muted-foreground); }
+.business-person-values strong { font-weight:500; font-variant-numeric:tabular-nums; }
+@container (max-width:1000px) { .business-cost-resource-grid { grid-template-columns:1fr; } }
+@container (max-width:650px) {
+ .business-operating-progress { grid-template-columns:1fr; }
+ .business-receipt-timeline { flex-direction:column; overflow:visible; gap:0; }
+ .business-receipt-timeline li { display:grid; grid-template-columns:12px 100px 1fr auto; align-items:center; gap:12px; padding:0 0 20px; min-height:24px; }
+ .business-receipt-timeline li::after { top:12px; bottom:0; left:3px; width:1px; height:auto; right:auto; }
+ .business-receipt-timeline li:last-child::after { display:none; }
+ .business-receipt-timeline i { grid-column:1; grid-row:1; margin:0; }
+ .business-receipt-timeline time { grid-column:2; grid-row:1; }
+ .business-receipt-timeline strong { grid-column:3; grid-row:1; }
+ .business-receipt-timeline small { grid-column:4; grid-row:1; }
+}
+
+.business-five-waterfall .business-waterfall-bar.future-income { border:1px dashed color-mix(in srgb,var(--business-accent, var(--chart-3)) 55%,var(--muted-foreground)); box-sizing:border-box; }
+.business-progress-circle.compact { width:48px; height:48px; }
+.business-progress-circle.compact::before { inset:4px; }
+.business-progress-circle.compact > strong { font-size:10px; }
+.business-task-hours { display:flex; gap:10px; align-items:center; min-width:155px; }
+.business-task-hours > div:last-child { display:flex; flex-direction:column; gap:5px; font-size:11px; color:var(--muted-foreground); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.business-labor-summary { grid-template-columns:minmax(140px,1fr) minmax(0,4fr); }
+.business-labor-summary-progress .business-person-progress { margin:2px 0 0; }
+.business-labor-summary-progress .business-person-values strong { font-size:19px; font-weight:600; }
+@container (max-width:850px) {
+ .business-labor-summary { grid-template-columns:1fr; }
+}
+
+/* 四页总分布局按详情容器响应，保留既有主题与原单导航。 */
+.business-insights-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.business-insight-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:15px; margin:20px 0; }
+.business-insight-stats small { display:block; color:var(--muted-foreground); font-size:11px; }
+.business-insight-stats strong { display:block; font-size:22px; margin-top:6px; }
+.business-positive { color:var(--business-accent, var(--chart-3)); }
+.business-negative { color:var(--destructive); }
+.business-insight-list { display:flex; justify-content:space-between; gap:16px; align-items:center; border-top:1px solid var(--border); padding:14px 0; font-size:13px; }
+.business-insight-list > div:last-child { text-align:right; }
+.business-insight-list small { display:block; margin-top:5px; color:var(--muted-foreground); font-size:11px; }
+.business-insight-badge { display:inline-block; padding:3px 7px; background:color-mix(in srgb,var(--business-accent, var(--chart-3)) 8%,var(--card)); color:var(--business-accent, var(--chart-3)); border-radius:4px; font-size:11px; white-space:nowrap; }
+.business-insight-badge.red { color:var(--destructive); background:color-mix(in srgb,var(--destructive) 8%,var(--card)); }
+.business-insight-note { padding:12px 15px; margin-top:16px; font-size:12px; color:var(--muted-foreground); background:var(--muted); border-radius:5px; line-height:1.6; }
+.business-insight-note.warning { border-left:3px solid var(--destructive); background:color-mix(in srgb,var(--destructive) 4%,var(--card)); color:var(--foreground); }
+.business-insight-share { display:grid; grid-template-columns:minmax(70px,.4fr) minmax(50px,1fr) 76px 48px; gap:12px; align-items:center; margin:8px 0; font-size:12px; }
+.business-insight-share .business-person-progress { margin:8px 0; height:8px; }
+.business-insight-share > span:nth-last-child(2),.business-insight-share small { text-align:right; }
+.business-insight-share small { color:var(--muted-foreground); }
+.business-delivery-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.business-delivery-metrics .business-progress-card { gap:14px; padding:20px; }
+.business-delivery-metrics .business-progress-circle { width:68px; height:68px; }
+.business-delivery-metrics .business-progress-circle::before { inset:6px; }
+.business-delivery-metrics .business-progress-circle > strong { font-size:14px; }
+.business-delivery-metrics .business-progress-card > div:not(.business-progress-circle) > strong { font-size:24px; }
+.business-task-state-track { height:28px; display:flex; border-radius:4px; overflow:hidden; margin:25px 0 15px; }
+.business-task-state-track .done,.business-task-state-legend .done { background:var(--business-accent, var(--chart-3)); }
+.business-task-state-track .doing,.business-task-state-legend .doing { background:var(--chart-2); }
+.business-task-state-track .todo,.business-task-state-legend .todo { background:var(--muted); }
+.business-task-state-track .unknown,.business-task-state-legend .unknown { background:var(--muted-foreground); }
+.business-task-state-legend { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; }
+.business-task-state-legend i { display:inline-block; width:7px; height:7px; margin-right:5px; }
+.business-gantt-lane .business-gantt-plan { top:19px; height:8px; background:var(--muted-foreground); opacity:.22; border:0; }
+.business-gantt-lane .business-gantt-plan.late { background:var(--destructive); opacity:.18; }
+.business-gantt-actual { position:absolute; top:34px; height:8px; border-radius:2px; background:var(--business-accent, var(--chart-3)); }
+.business-gantt-actual.doing { background:var(--option-orange); }
+.business-gantt-actual.late { background:var(--destructive); }
+.business-gantt-annotation { position:absolute; bottom:5px; right:8px; background:transparent; border:0; padding:0; font-size:10px; color:var(--muted-foreground); cursor:pointer; }
+.business-gantt-annotation.late { color:var(--destructive); }
+.business-tree-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:15px 0; }
+.business-tree-toolbar > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.business-tree-toolbar input { font:inherit; color:var(--foreground); background:var(--card); border:1px solid var(--border); padding:8px 11px; border-radius:6px; min-width:235px; max-width:100%; }
+.business-tree-contract { border:1px solid var(--border); border-radius:var(--radius); background:var(--card); margin:14px 0; overflow:hidden; }
+.business-tree-contract > summary { display:grid; grid-template-columns:18px minmax(140px,1.2fr) minmax(240px,1fr) 78px; align-items:center; gap:14px; padding:18px 20px; cursor:pointer; list-style:none; font-size:14px; }
+.business-tree-contract > summary::before,.business-tree-period > summary::before { content:'›'; color:var(--muted-foreground); font-size:20px; }
+.business-tree-contract[open] > summary::before,.business-tree-period[open] > summary::before { transform:rotate(90deg); }
+.business-tree-contract summary small { display:block; font-size:11px; color:var(--muted-foreground); margin-top:5px; }
+.business-tree-amounts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.business-tree-amounts strong { display:block; margin-top:5px; white-space:nowrap; }
+.business-tree-body { border-top:1px solid var(--border); padding:0 20px 20px 50px; }
+.business-tree-plan-labels { display:grid; grid-template-columns:135px repeat(3,minmax(90px,1fr)) 85px; gap:14px; color:var(--muted-foreground); font-size:10px; padding:12px 0; }
+.business-tree-period { border-bottom:1px solid var(--border); }
+.business-tree-period > summary { display:grid; grid-template-columns:15px 120px repeat(3,minmax(90px,1fr)) 85px; gap:14px; padding:15px 0; align-items:center; cursor:pointer; list-style:none; font-size:12px; }
+.business-tree-period > summary > strong { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.business-tree-period-body { margin:0 0 14px 30px; padding:12px 16px; background:var(--background); border:1px solid var(--border); border-radius:5px; }
+.business-tree-period-body > small { display:block; margin:5px 0; color:var(--muted-foreground); font-size:11px; }
+.business-tree-receipt { display:grid; grid-template-columns:minmax(130px,1fr) 1fr 1fr; gap:16px; padding:10px 0; align-items:center; font-size:12px; }
+.business-tree-receipt strong { text-align:right; font-variant-numeric:tabular-nums; }
+.business-tree-unlinked { padding:14px; margin-top:15px; background:var(--muted); border-radius:5px; }
+.business-tree-unlinked > small { font-size:11px; color:var(--muted-foreground); }
+.business-cost-months { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,115px),1fr)); align-items:end; gap:24px 20px; min-height:225px; padding:30px 0 0; }
+.business-cost-month { min-width:0; text-align:center; font-size:12px; }
+.business-cost-month > div { height:190px; position:relative; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; border-bottom:1px solid var(--border); }
+.business-cost-month i { width:42px; background:var(--business-accent, var(--chart-3)); border-radius:3px 3px 0 0; }
+.business-cost-month i.negative { background:var(--destructive); }
+.business-cost-month strong { margin:0 0 8px; font-size:11px; font-weight:500; overflow-wrap:anywhere; }
+.business-cost-month > span,.business-cost-month > small { display:block; margin-top:8px; color:var(--muted-foreground); }
+.business-cost-category { display:grid; grid-template-columns:70px minmax(40px,1fr) 95px; align-items:center; gap:12px; font-size:12px; margin:14px 0; }
+.business-cost-category .business-person-progress { height:8px; margin:8px 0; }
+.business-cost-category strong { text-align:right; }
+@container (max-width:1100px) {
+ .business-delivery-metrics { grid-template-columns:1fr 1fr; }
+ .business-tree-contract > summary { grid-template-columns:18px 1fr 90px; }
+ .business-tree-contract > summary > .business-insight-badge { grid-row:1; grid-column:3; }
+ .business-tree-amounts { grid-column:2/-1; }
+ .business-tree-body { padding-left:25px; }
+ .business-tree-plan-labels { display:none; }
+ .business-tree-period > summary { grid-template-columns:15px repeat(3,minmax(0,1fr)); }
+ .business-tree-period > summary > div { grid-column:2/4; }
+ .business-tree-period > summary > .business-insight-badge { grid-column:4; grid-row:1; justify-self:end; }
+ .business-tree-period > summary > strong:nth-of-type(1) { grid-column:2; }
+ .business-tree-period > summary > strong::before { content:attr(data-label); display:block; font-size:10px; color:var(--muted-foreground); font-weight:400; margin-bottom:4px; }
+}
+@container (max-width:850px) { .business-insights-grid { grid-template-columns:1fr; } }
+@container (max-width:540px) { .business-delivery-metrics { grid-template-columns:1fr; } .business-tree-receipt { grid-template-columns:1fr 1fr; } .business-tree-receipt strong { text-align:left; } .business-tree-period > summary { gap:8px; } .business-tree-period > summary > strong { font-size:11px; } .business-insight-stats strong { font-size:18px; } }
+
+.business-tree-toolbar .native-button.secondary { background:var(--secondary); color:var(--secondary-foreground); }
+
+.customer-business-detail .native-tabs button[aria-selected="true"] { color:var(--secondary-foreground); }
+
+.business-delivery-no-upcoming { grid-template-columns:1fr; }
+.business-delivery-outlook { display:flex; flex-wrap:wrap; gap:8px 16px; padding-top:16px; margin-top:16px; border-top:1px solid var(--border); font-size:12px; }
+.business-delivery-outlook span { color:var(--muted-foreground); }
+.business-delivery-outlook.late strong { color:var(--destructive); }
+
+
+/* 整个页签内容共用一个展示边界，sticky 覆盖合同三级及页尾。 */
+.customer-business-detail { --business-accent:var(--chart-3); --business-accent-ink:color-mix(in srgb,var(--business-accent) 72%,var(--foreground)); }
+.customer-business-detail[data-business-section="projects"] { --business-accent:var(--option-blue); }
+.customer-business-detail[data-business-section="contracts"] { --business-accent:var(--option-purple); }
+.customer-business-detail[data-business-section="costs"] { --business-accent:var(--option-orange); }
+.business-tab-row { position:sticky; top:0; z-index:3; background:transparent; padding:10px 0; border-bottom:1px solid var(--border); }
+.customer-business-detail[data-business-section]:not([data-business-section="overview"]) .native-tabs button[aria-selected="true"] { color:var(--business-accent-ink); background:color-mix(in srgb,var(--business-accent) 12%,var(--background)); }
+.customer-business-detail[data-business-section]:not([data-business-section="overview"]) .native-button.link { color:var(--business-accent-ink); }
+.customer-business-detail[data-business-section="projects"] .business-task-state-track .doing,
+.customer-business-detail[data-business-section="projects"] .business-task-state-legend .doing { background:color-mix(in srgb,var(--business-accent) 45%,var(--background)); }
+.customer-business-detail[data-business-section="projects"] .business-gantt-axis strong { color:var(--business-accent-ink); }
+.customer-business-detail[data-business-section="projects"] .business-gantt-lane.task,
+.customer-business-detail[data-business-section="projects"] .business-gantt-legend .task { color:var(--business-accent-ink); }
+.customer-business-detail[data-business-section="projects"] .business-gantt-today { border-color:var(--business-accent); }
+@container (max-width:540px) {
+ .business-tab-row { display:block; padding:6px 0; }
+ .business-tab-row .native-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px; }
+ .business-tab-row .native-tabs button { min-width:0; padding:6px; font-size:12px; white-space:nowrap; }
+ .business-tab-tools { display:flex; justify-content:flex-end; margin-top:4px; white-space:nowrap; }
+}

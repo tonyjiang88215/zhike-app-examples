@@ -199,7 +199,7 @@ export function parseReceivableContractScopeRows(
 }
 
 /**
- * 校验企企 `/v2/list` 返回的 Project 经营字段，拒绝缺字段或跨客户污染的数据。
+ * 校验企企 `/erx/api/v1/graphql` 返回的 Project 经营字段，拒绝缺字段或跨客户污染的数据。
  * Project 合同追踪同时包含应收、应付和拆分节点；只有匹配正式 ArContract 的合同才进入应收统计。
  * 金额均来自 TraceContractView 的原币口径；不同币种不会在后续汇总中混加。
  */

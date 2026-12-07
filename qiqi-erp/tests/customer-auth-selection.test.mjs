@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 
 const fixtures = {
   'idempotency.js': `export const invocationLinks = (...args) => globalThis.customerAuthTest.invocationLinks(...args);`,
-  'erp-api.js': `export const erp = (...args) => globalThis.customerAuthTest.workspaceErp(...args);
+  'erp-api.js': `export const getWorkspaceErp = () => globalThis.customerAuthTest.workspaceErp;
     export const createWorkspaceMemberErp = (...args) => globalThis.customerAuthTest.createWorkspaceMemberErp(...args);`,
   'platform-endpoints.js': `export const ZHIKE_OPEN_API_BASE = 'https://open-api.test/v1';`,
   'zhike-api.js': `export const lookupLink = (...args) => globalThis.customerAuthTest.lookupLink(...args);`,
@@ -23,8 +23,8 @@ const bundled = await build({ entryPoints: ['src/server/customer.ts'], bundle: t
       const key = Object.keys(fixtures).find(candidate => args.path.endsWith(candidate));
       return key ? { path: key, namespace: 'fixture' } : null;
     });
-    plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ contents: args.path === 'sdk'
-      ? `export const ZHIKE_API_TOKEN = 'installation-token';`
+    plugin.onLoad({ filter: /.*/, namespace: 'fixture' }, args => ({ resolveDir: process.cwd(), contents: args.path === 'sdk'
+      ? `export { compileQiqiErpSelection, queryQiqiErpList } from './tests/helpers/runtime-sdk.mjs'; export const ZHIKE_API_TOKEN = 'installation-token';`
       : fixtures[args.path] }));
   } }] });
 const { syncCustomer } = await import(
@@ -32,23 +32,29 @@ const { syncCustomer } = await import(
 
 function fixture({ personalError = null } = {}) {
   const state = { calls: [], created: null };
-  const request = async (actor, path, payload) => {
-    state.calls.push({ actor, path, payload });
-    if (path === '/v2/list') return { data: { list: state.created ? [state.created] : [] } };
-    assert.equal(path, '/v2/add');
-    state.created = { id: 'erp-customer-1', ...payload.data,
-      ownerUserId: payload.data.ownerUserId ?? 'workspace-admin' };
-    return { id: state.created.id };
-  };
+  const makeClient = actor => ({
+    async graphql(body) {
+      state.calls.push({ actor, op: 'graphql', body });
+      return { rows: state.created ? [state.created] : [], total: { count: state.created ? 1 : 0 } };
+    },
+    async createObject(objectType, payload) {
+      state.calls.push({ actor, op: 'createObject', objectType, payload });
+      assert.equal(objectType, 'Customer');
+      assert.equal(payload.saveAsDraft, false);
+      state.created = { id: 'erp-customer-1', ...payload.data,
+        ownerUserId: payload.data.ownerUserId ?? 'workspace-admin' };
+      return { id: state.created.id };
+    },
+  });
   globalThis.customerAuthTest = {
     invocationLinks: () => ({ createLinkSet: async () => ({}), createLink: async () => ({}) }),
-    workspaceErp: (path, payload) => request('workspace', path, payload),
+    workspaceErp: makeClient('workspace'),
     createWorkspaceMemberErp: async workspaceMemberId => {
       assert.equal(workspaceMemberId, 'member-owner');
       if (personalError) throw new Error(personalError);
       return { externalTenantId: 'tenant-1', authSource: 'delegated',
         mapping: { localId: workspaceMemberId, externalId: 'qiqi-salesperson' },
-        erp: (path, payload) => request('personal', path, payload) };
+        erp: makeClient('personal') };
     },
     connectionContext: async () => ({ externalTenantId: 'tenant-1', externalTenantName: '企企租户' }),
     requireCustomerSyncConfig: async () => ({ customerTypeId: 'CustomerType.externalCustomer',
@@ -78,7 +84,7 @@ test('有人员映射时以负责人个人 token 查询、创建和回读客户'
     const result = await syncCustomer('account-1', 'invocation-1');
     assert.equal(result.authSource, 'delegated');
     assert.deepEqual(state.calls.map(call => call.actor), ['personal', 'personal', 'personal']);
-    const add = state.calls.find(call => call.path === '/v2/add');
+    const add = state.calls.find(call => call.op === 'createObject');
     assert.equal(add.payload.data.ownerUserId, 'qiqi-salesperson');
   } finally {
     delete globalThis.customerAuthTest;
@@ -93,7 +99,7 @@ test('负责人没有人员 Link 时才降级 Workspace 管理员 token', async 
     assert.equal(result.authSource, 'workspace-fallback');
     assert.equal(result.mapping, null);
     assert.deepEqual(state.calls.map(call => call.actor), ['workspace', 'workspace', 'workspace']);
-    const add = state.calls.find(call => call.path === '/v2/add');
+    const add = state.calls.find(call => call.op === 'createObject');
     assert.equal(Object.hasOwn(add.payload.data, 'ownerUserId'), false);
   } finally {
     delete globalThis.customerAuthTest;

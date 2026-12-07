@@ -1,4 +1,5 @@
 import { readOpportunityProjectContext } from '../preproject.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { createProjectCostData } from '../project-cost-data.js';
 
 const PAGE_SIZE = 100;
@@ -14,12 +15,14 @@ export default async function (input: { object: string; recordId: string }) {
   if (snapshot.project) {
     let expectedCount: number | undefined;
     while (true) {
-      const response = await request('/v2/list', { objectType: 'Reimburse', fields: FIELDS,
-        criteriaStr: `reimburseItems.projectId = '${snapshot.project.id}'`,
-        firstResult: rows.length, maxResult: PAGE_SIZE, page: true }) as
-        { data?: { list?: unknown; page?: { count?: unknown } } };
-      const list = response.data?.list;
-      const count = response.data?.page?.count;
+      const { list, total: count } = await queryErpList(request, {
+        objectType: 'Reimburse',
+        fields: FIELDS,
+        criteriaStr: 'reimburseItems.projectId = :projectId',
+        variables: { projectId: snapshot.project.id },
+        firstResult: rows.length,
+        maxResult: PAGE_SIZE,
+      });
       if (!Array.isArray(list) || list.length > PAGE_SIZE || !Number.isSafeInteger(count) || Number(count) < 0
         || (expectedCount !== undefined && expectedCount !== count)) throw new Error('project_cost_page_invalid');
       expectedCount = Number(count);

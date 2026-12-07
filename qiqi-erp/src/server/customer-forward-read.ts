@@ -5,9 +5,11 @@ import { buildCustomerForward, forwardDate, type CustomerForward } from './custo
 import { buildCustomerLabor } from './customer-labor-plan.js';
 import { applyConferenceLaborSimulation } from './conference-labor-simulation.js';
 
-type Source = (key: string, type: string, fields: unknown[], criteria: string) => Promise<FinancialSource>;
-const values=(field:string,ids:string[])=>`(${ids.map(id=>`${field} = '${financialId(id)}'`).join(' or ')})`;
-const active="(billStatus = 'BillStatus.effective' or billStatus = 'BillStatus.closed')";
+import type { QiqiErpFieldSpec as ErpFieldSpec } from '@77-zhike/app-sdk/server';
+
+type Source = (key: string, type: string, fields: readonly ErpFieldSpec[], criteria: string, variables?: Record<string, unknown>) => Promise<FinancialSource>;
+const ACTIVE_STATUSES = ['BillStatus.effective', 'BillStatus.closed'];
+const active = 'billStatus in :activeStatuses';
 const userRef={fieldName:'user',fields:['id']},rankRef={fieldName:'rank',fields:['id']};
 /** 企企公开投影可能只返回引用对象；同时存在两种表示时必须一致，不按姓名补关联。 */
 function reference(r:Record<string,unknown>,idKey:string,objectKey:string) {
@@ -20,31 +22,36 @@ function reference(r:Record<string,unknown>,idKey:string,objectKey:string) {
 /** 只消费同一次授权回读的合同和项目范围，计划故障不拖垮已读取财务数据。 */
 export async function readCustomerForward(business: CustomerBusinessView, projects: ProjectFinancial[], source: Source): Promise<CustomerForward> {
   const sources:FinancialSources={};
-  const read=async(key:string,type:string,fields:unknown[],criteria:string)=>{sources[key]=await source(`forward_${key}`,type,fields,criteria);};
+  const read=async(key:string,type:string,fields:readonly ErpFieldSpec[],criteria:string,variables:Record<string,unknown>={})=>{sources[key]=await source(`forward_${key}`,type,fields,criteria,variables);};
   const empty=(keys:string[])=>keys.forEach(k=>{sources[k]={status:'ready',rows:[]};});
   if(business.contracts.length) await read('plans','ArContract',[
     'id','customerId','billStatus','originAmount','originReceiptAmount','arContractSettlementItemsCount',
     {fieldName:'currency',fields:['code']},
     {fieldName:'arContractSettlementItems',fields:['id','arContractId','projectId','projectStageId','settlementDate','originAmount','originReceiptAmount','rowNo','description']},
-  ],`${values('id',business.contracts.map(c=>c.id))} and customerId = '${financialId(business.erpCustomerId)}' and ${active}`);
+  ],`id in :contractIds and customerId = :customerId and ${active}`,{
+    contractIds:business.contracts.map(c=>financialId(c.id)),
+    customerId:financialId(business.erpCustomerId),
+    activeStatuses:ACTIVE_STATUSES,
+  });
   else empty(['plans']);
-  const ids=projects.map(p=>p.id);
+  const ids=projects.map(p=>financialId(p.id));
   if(ids.length) {
+  const projectVars={projectIds:ids,activeStatuses:ACTIVE_STATUSES};
   // Runner单次执行最多4条并发HTTPS；每批保留一个槽位，避免新增来源挤掉已有任务读取。
   await Promise.all([
-    read('stages','Project',['id','stagesCount',{fieldName:'stages',fields:['id','code','name','projectId','planStartDate','planEndDate','startDate','endDate','statusId']}],values('id',ids)),
+    read('stages','Project',['id','stagesCount',{fieldName:'stages',fields:['id','code','name','projectId','planStartDate','planEndDate','startDate','endDate','statusId']}],'id in :projectIds',{projectIds:ids}),
     read('tasks','ProjectSchedule',['id','projectId','billStatus','tasksCount','scheduleTypeId','isChangeBill','baseBillId','changeVersion',
       {fieldName:'tasks',fields:['id','code','name','scheduleId','projectId','projectStageId','parentId','elementTypeId','isLeaf','assignmentsCount','workingHoursEffective','scheduledStart','scheduledFinish','actualStart','actualFinish','statusId',
-        {fieldName:'assignments',fields:['id','taskId','userId',userRef,'projectRoleId','scheduledEnter','scheduledLeave','scheduledDuration','isDone']}]}],`${values('projectId',ids)} and ${active}`),
+        {fieldName:'assignments',fields:['id','taskId','userId',userRef,'projectRoleId','scheduledEnter','scheduledLeave','scheduledDuration','isDone']}]}],`projectId in :projectIds and ${active}`,projectVars),
     read('workTasks','WorkTask',['id','name','projectId','projectStageId','parentId','billStatus','srcObjectType','srcObjectId','assignmentsCount','workingHoursEffective','scheduledStart','scheduledFinish','actualStart','actualFinish','statusId',
-      {fieldName:'assignments',fields:['id','taskId','userId',userRef,'scheduledEnter','scheduledLeave','scheduledDuration']}],`${values('projectId',ids)} and ${active}`),
+      {fieldName:'assignments',fields:['id','taskId','userId',userRef,'scheduledEnter','scheduledLeave','scheduledDuration']}],`projectId in :projectIds and ${active}`,projectVars),
   ]);
   await Promise.all([
     read('laborProfiles','Project',['id','projectOrgId','convRateD2h','workCalendarId','membersCount',
-      {fieldName:'members',fields:['id','projectId','projectStageId','userId',userRef,'rankId',rankRef,'projectRoleId']}],values('id',ids)),
+      {fieldName:'members',fields:['id','projectId','projectStageId','userId',userRef,'rankId',rankRef,'projectRoleId']}],'id in :projectIds',{projectIds:ids}),
     // 新字段独立读取，ERP拒绝其公开访问时仍保留既有实际人工与财务来源。
     read('laborActual','TimesheetLine',['id','projectId','projectTaskId','indvRoleId',{fieldName:'indvRoleUser',fields:['id']},'indvRoleTypeId',{fieldName:'indvRoleType',fields:['id']},'rankId',rankRef,'projectRoleId','dateFrom','dateThru','hours','days','costRate','workCost',
-      {fieldName:'timesheet',fields:['id','billStatus','costRateTypeId','code','billTypeId',{fieldName:'currency',fields:['code']}]}],`${values('projectId',ids)} and (timesheet.billStatus = 'BillStatus.effective' or timesheet.billStatus = 'BillStatus.closed')`),
+      {fieldName:'timesheet',fields:['id','billStatus','costRateTypeId','code','billTypeId',{fieldName:'currency',fields:['code']}]}],'projectId in :projectIds and timesheet.billStatus in :activeStatuses',projectVars),
   ]);
   } else empty(['stages','tasks','workTasks','laborProfiles','laborActual']);
   // 嵌套资源投影可能不含日期，按已获权资源ID读取具体资源对象；不改取任务跨度，也不放大项目范围。
@@ -66,7 +73,7 @@ export async function readCustomerForward(business: CustomerBusinessView, projec
       }
       if(expected.size>200)throw new Error('customer_forward_limit_exceeded');
       if(!expected.size){empty([sourceKey]);continue;}
-      await read(sourceKey,type,['id','taskId','userId',userRef,'scheduledEnter','scheduledLeave','scheduledDuration'],values('id',[...expected.keys()]));
+      await read(sourceKey,type,['id','taskId','userId',userRef,'scheduledEnter','scheduledLeave','scheduledDuration'],'id in :assignmentIds',{assignmentIds:[...expected.keys()]});
       const root=sources[sourceKey];if(root?.status!=='ready')continue;
       if(root.rows.length!==expected.size)throw new Error('customer_labor_resource_incomplete');
       const seen=new Set<string>();
@@ -86,8 +93,8 @@ export async function readCustomerForward(business: CustomerBusinessView, projec
     for(const p of profiles.rows)if(p.workCalendarId)calendarIds.add(financialId(p.workCalendarId));
     if(calendarIds.size>20)throw new Error('customer_forward_limit_exceeded');
     if(calendarIds.size)await Promise.all([
-      read('laborCalendars','WorkCalendar',['id','name','disabledTime'],values('id',[...calendarIds])),
-      read('laborCalendarRules','WorkCalendarItem',['id','calendarId','isBasic','startDate','endDate','rruleExpr','hours','priority','workdayTypeId'],values('calendarId',[...calendarIds])),
+      read('laborCalendars','WorkCalendar',['id','name','disabledTime'],'id in :calendarIds',{calendarIds:[...calendarIds]}),
+      read('laborCalendarRules','WorkCalendarItem',['id','calendarId','isBasic','startDate','endDate','rruleExpr','hours','priority','workdayTypeId'],'calendarId in :calendarIds',{calendarIds:[...calendarIds]}),
     ]);else empty(['laborCalendars','laborCalendarRules']);
   }catch(e){
     const code=e instanceof Error&&/^[a-z_]+$/.test(e.message)?e.message:'customer_labor_calendar_reference_invalid';
@@ -105,7 +112,7 @@ export async function readCustomerForward(business: CustomerBusinessView, projec
   }
   const actualSource=sources.laborActual;if(actualSource?.status==='ready')for(const a of actualSource.rows){a.indvRoleId=reference(a,'indvRoleId','indvRoleUser');a.indvRoleTypeId=reference(a,'indvRoleTypeId','indvRoleType');if(a.indvRoleTypeId==='User'&&a.indvRoleId)userIds.add(financialId(a.indvRoleId));}
   if(userIds.size>200)throw new Error('customer_forward_limit_exceeded');
-  if(userIds.size)await read('laborUsers','User',['id','name','rankId',rankRef],values('id',[...userIds]));else empty(['laborUsers']);
+  if(userIds.size)await read('laborUsers','User',['id','name','rankId',rankRef],'id in :userIds',{userIds:[...userIds]});else empty(['laborUsers']);
   const rankIds=new Set<string>();
   const seenUsers=new Set<string>();
   const users=sources.laborUsers;if(users?.status==='ready')for(const u of users.rows){const id=financialId(u.id);if(!userIds.has(id)||seenUsers.has(id))throw new Error('customer_labor_scope_mismatch');seenUsers.add(id);u.rankId=reference(u,'rankId','rank');if(u.rankId)rankIds.add(financialId(u.rankId));}
@@ -113,7 +120,7 @@ export async function readCustomerForward(business: CustomerBusinessView, projec
     for(const m of p.members)if(m&&typeof m==='object'){m.userId=reference(m,'userId','user');m.rankId=reference(m,'rankId','rank');if(m.rankId)rankIds.add(financialId(m.rankId));}}
   const actual=sources.laborActual;if(actual?.status==='ready')for(const a of actual.rows){a.indvRoleId=reference(a,'indvRoleId','indvRoleUser');a.indvRoleTypeId=reference(a,'indvRoleTypeId','indvRoleType');a.rankId=reference(a,'rankId','rank');}
   if(rankIds.size>100)throw new Error('customer_forward_limit_exceeded');
-  if(rankIds.size)await read('laborRanks','Rank',['id','name','isDisabled','laborCostHour','laborCostDay'],values('id',[...rankIds]));else empty(['laborRanks']);
+  if(rankIds.size)await read('laborRanks','Rank',['id','name','isDisabled','laborCostHour','laborCostDay'],'id in :rankIds',{rankIds:[...rankIds]});else empty(['laborRanks']);
   // 当前任务资源直接引用User，无需再读资源池；offerPrices不作为内部成本价。
   console.warn('qiqi_labor_reference_projection',{personCount:userIds.size,rankCount:rankIds.size,assignmentFields});
   }catch(e){

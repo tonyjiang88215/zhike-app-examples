@@ -62,18 +62,21 @@ test('费用查询复用当前个人身份、按项目过滤并完整翻页，�
   let calls = 0;
   const rows = Array.from({ length: 101 }, (_, i) => document(`doc-${i}`, 'effective', 1));
   globalThis.projectCostTest = { context: async id => ({ snapshot: { opportunityId: id, project: { id: 'project-a' } },
-    request: async (path, input) => {
+    request: { async graphql(body) {
       calls++;
-      assert.equal(path, '/v2/list'); assert.equal(input.objectType, 'Reimburse');
-      assert.equal(input.criteriaStr, "reimburseItems.projectId = 'project-a'");
+      const { parseGraphqlListQuery } = await import('./helpers/graphql-mock.mjs');
+      const input = parseGraphqlListQuery(body);
+      assert.equal(input.objectType, 'Reimburse');
+      assert.equal(input.criteriaStr, 'reimburseItems.projectId = :projectId');
+      assert.equal(input.variables.projectId, 'project-a');
       assert.equal(input.fields.includes('billTypeId'), true);
       assert.equal(input.fields.find(field => field.fieldName === 'reimburseItems').fields.includes('originAmount'), true);
-      return { data: { page: { count: rows.length }, list: rows.slice(input.firstResult, input.firstResult + input.maxResult) } };
-    } }) };
+      return { rows: rows.slice(input.firstResult, input.firstResult + input.maxResult), total: { count: rows.length } };
+    } } }) };
   try {
     assert.equal((await readCost({ object: 'opportunities', recordId: 'opportunity-a' })).totals[0].effectiveAmount, 101);
     assert.equal(calls, 2);
-    globalThis.projectCostTest.context = async () => ({ snapshot: { project: null }, request: () => { throw new Error('must not query'); } });
+    globalThis.projectCostTest.context = async () => ({ snapshot: { project: null }, request: { graphql: () => { throw new Error('must not query'); } } });
     assert.equal((await readCost({ object: 'opportunities', recordId: 'unlinked' })).details.length, 0);
     globalThis.projectCostTest.context = async () => { throw new Error('personnel_mapping_not_configured'); };
     await assert.rejects(readCost({ object: 'opportunities', recordId: 'no-personal-user' }), /personnel_mapping_not_configured/);
@@ -82,13 +85,13 @@ test('费用查询复用当前个人身份、按项目过滤并完整翻页，�
 });
 test('接口错误、分页变化、超上限及不完整结果全部拒绝，不能展示部分合计', async () => {
   try {
-    for (const response of [{ data: { list: [], page: { count: 1 } } },
-      { data: { list: [document('extra')], page: { count: 0 } } },
-      { data: { list: [], page: { count: 501 } } }, { data: { list: [], page: { count: '0' } } }]) {
-      globalThis.projectCostTest = { context: async () => ({ snapshot: { project: { id: 'project-a' } }, request: async () => response }) };
+    for (const response of [{ rows: [], total: { count: 1 } },
+      { rows: [document('extra')], total: { count: 0 } },
+      { rows: [], total: { count: 501 } }, { rows: [], total: { count: '0' } }]) {
+      globalThis.projectCostTest = { context: async () => ({ snapshot: { project: { id: 'project-a' } }, request: { graphql: async () => response } }) };
       await assert.rejects(readCost({ object: 'opportunities', recordId: 'opportunity-a' }), /project_cost_(page_invalid|limit_exceeded)/);
     }
-    globalThis.projectCostTest.context = async () => ({ snapshot: { project: { id: 'project-a' } }, request: async () => { throw new Error('qiqi_business_error'); } });
+    globalThis.projectCostTest.context = async () => ({ snapshot: { project: { id: 'project-a' } }, request: { graphql: async () => { throw new Error('qiqi_business_error'); } } });
     await assert.rejects(readCost({ object: 'opportunities', recordId: 'opportunity-a' }), /qiqi_business_error/);
   } finally { delete globalThis.projectCostTest; }
 });

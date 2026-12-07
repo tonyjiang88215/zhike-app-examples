@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { ZHIKE_API_ORIGIN, ZHIKE_OPEN_API_BASE } from '../src/server/platform-endpoints.ts';
 import { ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
+import { gqlListResult, parseGraphqlListQuery, v1Ok } from './helpers/graphql-mock.mjs';
 
 const OPEN_API_PATH = new URL(ZHIKE_OPEN_API_BASE).pathname;
 
@@ -17,7 +18,7 @@ async function functionUnderTest(name) {
 
 const preview = await functionUnderTest('preview-team-rule-mappings');
 const confirm = await functionUnderTest('confirm-team-rule-mapping');
-const envelope = list => Response.json({ json: JSON.stringify({ data: { page: { count: list.length }, list }, errors: [] }) });
+const envelope = list => v1Ok(gqlListResult(list));
 const department = (id, name, disabledTime = null) => ({ id, name, code: id, disabledTime, parent: null });
 
 function fixture() {
@@ -38,14 +39,16 @@ function fixture() {
       if (state.idpsOffline) throw new Error('erp_offline');
       return Response.json({ tenant_id: state.tenantId, tenant_name: '企企租户' });
     }
-    if (target.pathname === '/v2/list') {
-      const query = JSON.parse(JSON.parse(init.body).json);
+    if (target.pathname === '/erx/api/v1/graphql') {
+      const query = parseGraphqlListQuery(JSON.parse(init.body));
       if (query.objectType !== 'Department') throw new Error('unexpected_erp_object');
       let rows = state.departments;
-      const exact = /id = '([^']+)'/u.exec(query.criteriaStr ?? '');
-      const exactName = /name = '([^']+)'/u.exec(query.criteriaStr ?? '');
-      if (exact) rows = rows.filter(item => item.id === exact[1]);
-      else if (exactName) rows = rows.filter(item => item.name === exactName[1]);
+      const idOrName = query.variables.id ?? query.variables.value;
+      if (query.criteriaStr?.includes('id = :id') && typeof idOrName === 'string') {
+        rows = rows.filter(item => item.id === idOrName);
+      } else if (query.criteriaStr?.includes('name = :value') && typeof idOrName === 'string') {
+        rows = rows.filter(item => item.name === idOrName);
+      }
       return envelope(rows.slice(query.firstResult, query.firstResult + query.maxResult));
     }
     if (target.origin !== ZHIKE_API_ORIGIN) throw new Error(`unexpected_origin:${target.origin}`);

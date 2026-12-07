@@ -5,8 +5,8 @@
  * 四个常量描述同一个环境的四面：
  * - `ERP_ENVIRONMENT_KEY`：写入 LinkSet 外部身份 / 人员映射时的环境键；
  * - `ERP_IDENTITY_URL`：OAuth 凭据兑现后读租户身份（tenant_id / tenant_name）；
- * - `ERP_API_ORIGIN`：业务 API（/v2/list、/v2/add、/v2/update、/v2/delete），
- *   目录、客户主档与 Webhook 订阅（`objectType: 'WebHookDef'`）都在这里。
+ * - `ERP_API_ORIGIN`：企企 AI Gateway 业务 API 根地址（`/erx/api/v1/*`，含目录、客户主档、
+ *   项目、合同、报销、报表与 Webhook 订阅等），
  * - `ERP_WEB_ORIGIN`：浏览器打开企企单据详情时使用的环境级 Web 入口；它与租户
  *   `cluster_id` 不是同一个概念。域名由 App 模板/部署配置，路径由运行时 identity 动态生成。
  *
@@ -40,7 +40,7 @@
 export const ERP_ENVIRONMENT_KEY = 'production';
 export const ERP_IDENTITY_ISSUER = 'https://idps.77hub.com/idps';
 export const ERP_IDENTITY_URL = 'https://idps.77hub.com/idps/userinfo';
-export const ERP_API_ORIGIN = 'https://openapi.77hub.com';
+export const ERP_API_ORIGIN = 'https://ai-gateway.77hub.com';
 export const ERP_WEB_ORIGIN = 'https://app2.77hub.com';
 
 /**

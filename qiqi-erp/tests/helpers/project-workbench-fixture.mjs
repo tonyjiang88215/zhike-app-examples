@@ -1,10 +1,43 @@
 import { build } from 'esbuild';
+import { resolve } from 'node:path';
+import { parseGraphqlListQuery } from './graphql-mock.mjs';
+export function wrapFixtureClient(fn) {
+  return {
+    async graphql(body) {
+      const args = parseGraphqlListQuery(body);
+      const res = await fn('/erx/api/v1/graphql', args);
+      if (res && res.rows !== undefined) return res;
+      return { rows: res?.data?.list ?? [], total: { count: res?.data?.page?.count ?? res?.data?.list?.length ?? 0 } };
+    },
+  };
+}
 export async function projectService(entry = 'src/server/project-workbench/read.ts') {
+const graphqlMockPath = JSON.stringify(resolve('tests/helpers/graphql-mock.mjs'));
+const runtimeSdkPath = JSON.stringify(resolve('tests/helpers/runtime-sdk.mjs'));
 const built = await build({ entryPoints: [entry], bundle: true, write: false, format: 'esm', platform: 'node', plugins: [{ name: 'current-user-port', setup(plugin) {
   plugin.onResolve({ filter: /erp-api\.js$/ }, () => ({ path: 'erp', namespace: 'port' }));
   plugin.onResolve({ filter: /^@77-zhike\/app-sdk\/server$/ }, () => ({ path: 'sdk', namespace: 'sdk-port' }));
-  plugin.onLoad({ filter: /.*/, namespace: 'sdk-port' }, () => ({ contents: `export const defineTool=value=>value; export const getCurrentUser=()=>({workspaceMemberId:'m1'}),getWorkspaceConnection=()=>({id:'c1',generation:'g1'}),getSetting=async()=>({value:null}),kv={get:async k=>globalThis.projectReadTest.cache.get(k)??null,set:async(k,v)=>globalThis.projectReadTest.cache.set(k,v)};` }));
-  plugin.onLoad({ filter: /.*/, namespace: 'port' }, () => ({ contents: `export async function createCurrentUserErp(){ globalThis.projectReadTest.identities++; if(globalThis.projectReadTest.denied)throw new Error('permission_denied'); return (...args)=>globalThis.projectReadTest.request(...args); } export async function createWorkspaceMemberErp(){return {erp:await createCurrentUserErp(),externalTenantId:'t1',mapping:{linkId:'l1',revision:1,externalId:'u1'}};}` }));
+  plugin.onLoad({ filter: /.*/, namespace: 'sdk-port' }, () => ({ resolveDir: process.cwd(), contents: `export { compileQiqiErpSelection, queryQiqiErpList } from ${runtimeSdkPath}; export const defineTool=value=>value; export const getCurrentUser=()=>({workspaceMemberId:'m1'}),getWorkspaceConnection=()=>({id:'c1',generation:'g1'}),getSetting=async()=>({value:null}),kv={get:async k=>globalThis.projectReadTest.cache.get(k)??null,set:async(k,v)=>globalThis.projectReadTest.cache.set(k,v)};` }));
+  plugin.onLoad({ filter: /.*/, namespace: 'port' }, () => ({ resolveDir: process.cwd(), contents: `
+    import { parseGraphqlListQuery } from ${graphqlMockPath};
+    function wrapClient(fn) {
+      return {
+        async graphql(body) {
+          const query = parseGraphqlListQuery(body);
+          const response = await fn('/erx/api/v1/graphql', { ...query, page: true });
+          if (response && response.rows !== undefined) return response;
+          const list = response?.data?.list ?? [];
+          const count = response?.data?.page?.count ?? list.length;
+          return { rows: list, total: { count } };
+        },
+        async queryReport(id, options) {
+          return fn('/erx/api/v1/reports/' + encodeURIComponent(id) + '/query', { id, ...options });
+        },
+      };
+    }
+    export async function createCurrentUserErp(){ globalThis.projectReadTest.identities++; if(globalThis.projectReadTest.denied)throw new Error('permission_denied'); return wrapClient((...args)=>globalThis.projectReadTest.request(...args)); }
+    export async function createWorkspaceMemberErp(){return {erp:await createCurrentUserErp(),externalTenantId:'t1',mapping:{linkId:'l1',revision:1,externalId:'u1'}};}
+  ` }));
 } }] });
 return import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}`);
 }

@@ -10,6 +10,7 @@ import { buildAppBundle } from '../../../developer-tools/packages/app-sdk/src/to
 import { createGuestRuntime } from '../../../integration-app-runtime/src/client-ui/guest.js';
 import { applyTreePatch, emptyTree } from '../../../integration-app-runtime/src/client-ui/index.js';
 import { fixture as projectFixture } from './helpers/project-workbench-fixture.mjs';
+import { gqlListResult, parseGraphqlListQuery, v1Ok } from './helpers/graphql-mock.mjs';
 import { ZHIKE_API_ORIGIN, ZHIKE_OPEN_API_BASE } from '../src/server/platform-endpoints.ts';
 import { ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
 import { analyzeEconomics } from '../src/shared/operating-analysis.ts';
@@ -31,7 +32,7 @@ const basePath = new URL(ZHIKE_OPEN_API_BASE).pathname;
 function source() {
   const f = projectFixture(), requests = [], storage = new Map(), settings=new Map(); let denied = false, projectDenied = false;
   globalThis.qiqiRuntimeTest = { getSetting:async key=>settings.get(key)??{value:null,revision:0},get:async key=>storage.get(key)??null,set:async(key,value)=>storage.set(key,value),delete:async key=>storage.delete(key) };
-  const envelope = value => Response.json({ json: JSON.stringify({ ...value, errors:[] }) });
+  const envelope = value => v1Ok(value?.data ? gqlListResult(value.data.list ?? [], value.data.page?.count ?? value.data.list?.length ?? 0) : value);
   globalThis.fetch = async (url, init={}) => {
     const u = new URL(String(url)); requests.push({ path:u.pathname,method:init.method??'GET' });
     if (u.pathname === '/idps/userinfo') return Response.json({tenant_id:'tenant-1',tenant_name:'测试租户',user_id:'user-1'});
@@ -49,12 +50,12 @@ function source() {
         return denied ? Response.json({code:'record_not_found'},{status:404}) : Response.json({objectSlug:'accounts',recordId:'a1',displayLabel:'客户甲',values:{}});
       }
     }
-    if (u.pathname === '/v2/list') {
-      const query = JSON.parse(JSON.parse(init.body).json);
+    if (u.pathname === '/erx/api/v1/graphql') {
+      const query = parseGraphqlListQuery(JSON.parse(init.body));
       if (query.objectType === 'User') return envelope({data:{page:{count:1},list:[{id:'user-1',name:'企企人员',isLoginUser:true,disabledTime:null}]}});
       if (query.objectType === 'Customer') return envelope({data:{page:{count:1},list:[{id:'c1',name:'客户甲'}]}});
       if (query.objectType === 'Project' && projectDenied) return envelope({data:{page:{count:0},list:[]}});
-      return envelope(await f.port.request('/v2/list',query));
+      return envelope(await f.port.request('/erx/api/v1/graphql', query));
     }
     throw Error(`unexpected_http:${u.pathname}`);
   };
@@ -103,7 +104,7 @@ test('正式 Action dispatch → 真实个人身份/Link/受控 HTTP → 计算�
   const receivables=await invoke('operating-analysis',{view:'receivables'});
   assert.ok(receivables.notes.some(n=>n.includes('1位金额未提供')));assert.ok(receivables.metrics.every(m=>m.value===undefined));
   assert.ok(!f.requests.some(r=>r.path.includes('external-sources')||r.path.includes('query-records')));
-  assert.ok(f.requests.every(r=>r.method==='GET'||['/v2/list','/idps/userinfo'].includes(r.path)));
+  assert.ok(f.requests.every(r=>r.method==='GET'||['/erx/api/v1/graphql','/idps/userinfo'].includes(r.path)));
   f.revoke();await assert.rejects(invoke('project-analysis',{projectId:'p1',subject:{object:'accounts',recordId:'a1'}}),/record_not_found/);
 });
 test('正式 Guest 摘要3读数/2重点/1准确链接；项目只读挂载不启动共享刷新',async()=>{

@@ -11,8 +11,8 @@ test('编号优先完整名称；模糊唯一仍需确认，不读未确认项�
 });
 test('精确 ID 和名称查询都先加真实客户条件，错误归属立即拒绝', async () => {
   for (const input of [{ projectId: 'p1' }, { query: '项目甲' }]) {
-    await assert.rejects(locateActionProject(input, async (_type, _fields, criteria) => {
-      assert.ok(criteria.includes("customerId = 'c1'")); return [row('p1', 'P1', '项目甲', 'c2')];
+    await assert.rejects(locateActionProject(input, async (_type, _fields, criteria, variables) => {
+      assert.ok(criteria.includes('customerId = :customerId') && variables?.customerId === 'c1'); return [row('p1', 'P1', '项目甲', 'c2')];
     }, 'c1'), /project_action_customer_mismatch/);
   }
 });

@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {ZHIKE_API_ORIGIN,ZHIKE_OPEN_API_BASE} from '../src/server/platform-endpoints.ts';
 import {ERP_ENVIRONMENT_KEY} from '../src/server/erp/environment.ts';
+import {gqlListResult,parseGraphqlListQuery,v1Ok} from './helpers/graphql-mock.mjs';
 const b=await build({entryPoints:['src/server/business-view.ts'],bundle:true,write:false,platform:'node',format:'esm',alias:{'@77-zhike/app-sdk/server':resolve('tests/helpers/runtime-sdk.mjs')}});
 const {readCustomerBusinessCacheScope}=await import(`data:text/javascript;base64,${Buffer.from(b.outputFiles[0].text).toString('base64')}`);
 const base=new URL(ZHIKE_OPEN_API_BASE).pathname;
@@ -21,13 +22,13 @@ function fixture(){
    }
    if(u.pathname.endsWith('/lookup')){const member=u.pathname.includes('person-set');return Response.json({id:member?'person-link':'customer-link',setId:member?'person-set':'customer-set',localId:member?'member-1':'account-1',externalId:member?'user-1':'customer-1',revision:1});}
   }
-  if(u.pathname==='/v2/list'){
-   const q=JSON.parse(JSON.parse(init.body).json);let list;
+  if(u.pathname==='/erx/api/v1/graphql'){
+   const q=parseGraphqlListQuery(JSON.parse(init.body));let list;
    if(q.objectType==='User')list=[{id:'user-1',code:'U1',name:'用户',isLoginUser:true,isBizUser:true,disabledTime:null,statusId:'UserStatus.incumbent',mobile:null,email:null,department:null}];
    else if(q.objectType==='Customer'){state.customerStarted=true;await new Promise(r=>{state.releaseCustomer=r;});list=state.customerVisible?[{id:'customer-1',name:'客户'}]:[];}
    else if(q.objectType==='Project'){state.projectStarted=true;list=state.projectVisible?[{id:'project-1'}]:[];}
    else throw Error('unexpected_object');
-   return Response.json({json:JSON.stringify({data:{list,page:{count:list.length}},errors:[]})});
+   return v1Ok(gqlListResult(list));
   }
   throw Error('unexpected_request');
  };

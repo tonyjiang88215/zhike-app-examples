@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
+import { resolve } from 'node:path';
 import { buildFinancialDetail } from '../src/server/customer-financial-data.ts';
 import {laborFixture} from './helpers/customer-labor-fixture.mjs';
 import {conferenceFixture} from './helpers/conference-labor-fixture.mjs';
@@ -51,10 +52,11 @@ test('混入其他客户、项目、草稿或缺失金额不能形成成功合�
  f=fixture();f.sources.reimburse={status:'unavailable',code:'qiqi_http_403'};const d=buildFinancialDetail(f);assert.equal(d.sources.reimburse.status,'unavailable');assert.equal(d.costComplete,false);
 });
 
+const graphqlMockPath = JSON.stringify(resolve('tests/helpers/graphql-mock.mjs'));
 const bundle=await build({entryPoints:['src/server/functions/read-customer-financial-detail.server.ts'],bundle:true,write:false,format:'esm',platform:'node',plugins:[{name:'financial-ports',setup(p){
  p.onResolve({filter:/customer-business-cache\.js$/},()=>({path:'cache',namespace:'ports'}));
  p.onResolve({filter:/business-view\.js$/},()=>({path:'business',namespace:'ports'}));p.onResolve({filter:/erp-api\.js$/},()=>({path:'erp',namespace:'ports'}));
- p.onLoad({filter:/.*/,namespace:'ports'},a=>({contents:a.path==='cache'?'export const cachedCustomer=(_kind,_input,load)=>load();':a.path==='business'?'export const readCustomerBusinessContext = async id => { const business=await globalThis.financialPorts.read(id); return {business,erp:business.dataVisibility===\"not-visible\"?null:await globalThis.financialPorts.erp()}; };':'export const createCurrentUserErp = () => globalThis.financialPorts.erp();'}));
+ p.onLoad({filter:/.*/,namespace:'ports'},a=>({resolveDir: process.cwd(),contents:a.path==='cache'?'export const cachedCustomer=(_kind,_input,load)=>load();':a.path==='business'?'import { parseGraphqlListQuery } from '+graphqlMockPath+'; const wrapClient = fn => ({ async graphql(body) { const args = parseGraphqlListQuery(body); const res = await fn("/erx/api/v1/graphql", args); if (res && res.rows !== undefined) return res; return { rows: res?.data?.list ?? [], total: { count: res?.data?.page?.count ?? res?.data?.list?.length ?? 0 } }; } }); export const readCustomerBusinessContext = async id => { const business=await globalThis.financialPorts.read(id); return {business,erp:business.dataVisibility==="not-visible"?null:wrapClient(await globalThis.financialPorts.erp())}; };':'import { parseGraphqlListQuery } from '+graphqlMockPath+'; export const createCurrentUserErp = async () => { const fn = await globalThis.financialPorts.erp(); return { async graphql(body) { const args = parseGraphqlListQuery(body); const res = await fn("/erx/api/v1/graphql", args); if (res && res.rows !== undefined) return res; return { rows: res?.data?.list ?? [], total: { count: res?.data?.page?.count ?? res?.data?.list?.length ?? 0 } }; } }; };'}));
 }}]});const {default:readFinancial}=await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 
 test('CO-VIS-006 真实financial入口读取任务资源/当前人员职级和实际工时，既有实际成本不回算，失权不生成零预测',async()=>{
@@ -64,7 +66,7 @@ test('CO-VIS-006 真实financial入口读取任务资源/当前人员职级和�
    {id:'off',calendarId:'cal',isBasic:true,startDate:null,endDate:null,rruleExpr:'FREQ=WEEKLY;INTERVAL=1;BYDAY=SU,SA',hours:0,priority:0,workdayTypeId:'WorkDayType_DayOff'}];
  const response=rows=>({data:{list:rows,page:{count:rows.length}}});
  globalThis.financialPorts={read:async()=>({recordId:'account-a',erpCustomerId:'customer-a',dataVisibility:'visible',currencyCode:'CNY',asOfDate:f.asOfDate,contracts:[]}),erp:async()=>async(path,args)=>{
-  calls.push({path,args});assert.equal(path,'/v2/list');
+  calls.push({path,args});assert.equal(path,'/erx/api/v1/graphql');
   if(args.objectType==='Rank'&&denyRank)throw new Error('qiqi_object_access_denied');
   if(args.objectType==='WorkCalendarItem'&&denyCalendar)throw new Error('qiqi_object_access_denied');
   if(args.objectType==='WorkCalendar')return response([{id:'cal',disabledTime:null}]);
@@ -84,7 +86,7 @@ test('CO-VIS-006 真实financial入口读取任务资源/当前人员职级和�
   assert.equal(d.costComplete,false);assert.equal(d.forward.forecast.surplus,null);assert.equal(d.businessSnapshot.recordId,'account-a');assert.equal(calls.filter(x=>x.args.objectType==='TimesheetLine').length,1,'四页实际工时复用同次授权结果');
   assert.equal(calls.filter(x=>x.args.objectType==='Project').length,2,'项目归属读取和完整详情各一次，阶段/团队不能再单独查询');
   assert.equal(calls.find(x=>x.args.objectType==='WorkCalendarItem').args.maxResult,250);
-  assert.ok(calls.find(x=>x.args.objectType==='User').args.criteriaStr.includes("id = 'manager'"));assert.ok(calls.find(x=>x.args.objectType==='Rank').args.criteriaStr.includes("id = 'rank-e'"));assert.ok(!calls.some(x=>x.args.objectType==='ResourcePlan'));
+  assert.ok(calls.find(x=>x.args.objectType==='User').args.variables.userIds.includes('manager'));assert.ok(calls.find(x=>x.args.objectType==='Rank').args.variables.rankIds.includes('rank-e'));assert.ok(!calls.some(x=>x.args.objectType==='ResourcePlan'));
   denyRank=true;const denied=await readFinancial({object:'accounts',recordId:'account-a'});
   assert.equal(denied.forward.forecast.remainingLaborCost,null);assert.equal(denied.projects[0].currencies[0].investment,70000);assert.equal(denied.status,'ready');
   denyRank=false;denyCalendar=true;const missingCalendar=await readFinancial({object:'accounts',recordId:'account-a'});
@@ -152,7 +154,7 @@ test('CO-VIS-008 真实财务入口复验合同与项目归属后取无税预计
  const p={...project('p1'),stagesCount:0,stages:[],membersCount:0,members:[]};
  const contract={id:'c1',projectId:'p1',contractAmount:800000,receivedAmount:240000,outstandingAmount:560000};
  globalThis.financialPorts={read:async()=>({recordId:'account-a',erpCustomerId:'customer-a',dataVisibility:'visible',currencyCode:'CNY',asOfDate:'2026-10-13',contracts:[contract]}),erp:async()=>async(path,args)=>{
-  calls.push({path,args});assert.equal(path,'/v2/list');
+  calls.push({path,args});assert.equal(path,'/erx/api/v1/graphql');
   let rows=[];
   if(args.objectType==='Project')rows=[p];
   if(args.objectType==='ArContractSubjectMatterItem'){
@@ -168,12 +170,12 @@ test('CO-VIS-008 真实财务入口复验合同与项目归属后取无税预计
   assert.equal(d.contractAmounts[0].netAmount,754716.98);assert.equal(d.projects[0].currencies[0].income,0);
   assert.equal(d.projects[0].currencies[0].investment,56000);
   const read=calls.find(x=>x.args.objectType==='ArContractSubjectMatterItem'&&x.args.fields.includes('originAmountWithoutTax'));
-  assert.match(read.args.criteriaStr,/arContract.customerId = 'customer-a'/);assert.match(read.args.criteriaStr,/BillStatus.effective/);
+  assert.equal(read.args.variables.customerId,'customer-a');assert.ok(read.args.variables.activeStatuses.includes('BillStatus.effective'));
   assert.equal(calls.filter(x=>x.args.objectType==='ArContractSubjectMatterItem').length,1,'成功时复用同一标的查询，不能增加出站数');
   denied=true;const blocked=await readFinancial({object:'accounts',recordId:'account-a'});
   assert.equal(blocked.contractAmounts,null);assert.equal(blocked.projects[0].currencies[0].investment,56000);
   assert.equal(blocked.sources.contractIncome.status,'unavailable');
-  assert.ok(calls.every(x=>x.path==='/v2/list'));
+  assert.ok(calls.every(x=>x.path==='/erx/api/v1/graphql'));
  }finally{delete globalThis.financialPorts;}
 });
 

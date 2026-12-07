@@ -58,7 +58,7 @@ test('实际工具读取变更/工时/财务概要，行数不冒充单据数，
  assert.ok(r.sources.some(s=>s.id==='research:timesheets'&&s.text.includes('1张')&&s.text.includes('2行')&&s.text.includes('8小时')));
  assert.ok(r.sources.some(s=>s.id==='research:changes'&&s.text.includes('1')));assert.ok(r.scopeNotes.length);
  const hours=await tool.execute({...scope,section:'timesheets'});assert.ok(hours.sources.some(s=>s.id==='timesheet:line1'&&s.text.includes('工时：0')));
- assert.ok(f.calls.every(c=>c.path==='/v2/list'));assert.ok(f.calls.some(c=>c.criteriaStr.includes('isChangeBill = true')));
+ assert.ok(f.calls.every(c=>c.path==='/erx/api/v1/graphql'));assert.ok(f.calls.some(c=>c.criteriaStr.includes('isChangeBill = true')));
 });
 test('来源局部失效不伪造零；外项目子行、父单据失效和客户用途拒绝',async()=>{
  setup((q,r)=>q.objectType==='ProjectSchedule'&&q.criteriaStr.includes('isChangeBill = true')?r.map(x=>({...x,projectId:'p2'})):r);

@@ -3,7 +3,7 @@
  * `externalSystemCode` + `externalObjectType` + `externalObjectId`。
  *
  * 2026-09-16 由企企开发确认：
- * - 标准对象接口下这三个是**必填**（`/v2/add` 缺失会回 `{"externalSystemCode":"必填",…}`）；
+ * - 标准对象创建接口下这三个是**必填**（缺失会触发字段必填校验失败）；
  * - ERP 对 **`(externalObjectType, externalObjectId)` 有唯一约束**，取值必须成对稳定；
  * - WebHookDef（订阅配置）**不是映射关系**，取值固定即可。
  *

@@ -1,6 +1,7 @@
 import { getWorkspaceConnection, kv } from '@77-zhike/app-sdk/server';
 import { connectionContext } from './erp-context.js';
-import { erp } from './erp-api.js';
+import { getWorkspaceErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { ERP_EXTERNAL_SYSTEM_CODE } from './erp/external-identity.js';
 
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
@@ -37,11 +38,16 @@ async function read(activationId: string): Promise<State | null> {
 async function save(state: State) { await kv.set(key(state.activationId), JSON.stringify(state)); }
 async function find(state: State): Promise<Record<string, unknown> | null> {
   const expected = identity(state.activationId);
-  const result = await erp('/v2/list', { objectType: 'WebHookDef',
-    criteriaStr: Object.entries(expected).map(([name, value]) => `${name} = '${value}'`).join(' and '),
+  const workspaceErp = getWorkspaceErp();
+  const { list: rows } = await queryErpList(workspaceErp, {
+    objectType: 'WebHookDef',
+    criteriaStr: 'externalSystemCode = :externalSystemCode and externalObjectType = :externalObjectType and externalObjectId = :externalObjectId',
+    variables: expected,
     fields: ['id', 'callbackUrl', 'verifyToken', 'encryptKey', 'headers', ...Object.keys(expected)],
-    firstResult: 0, maxResult: 2, page: true });
-  const rows = result?.data?.list;
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
   if (!Array.isArray(rows) || rows.length > 1) throw new Error('receipt_subscription_ambiguous');
   if (!rows.length) return null;
   const row = object(rows[0]); workflowId(row.id);
@@ -54,12 +60,19 @@ async function find(state: State): Promise<Record<string, unknown> | null> {
   }
   if (state.subscriptionId && row.id !== state.subscriptionId) throw new Error('receipt_subscription_scope_mismatch');
   // 企企支持子表条件过滤，但 WebHookDef 不支持投影事件子表；逐项读回事件是否存在。
+  const rowId = row.id;
   for (const event of EVENTS) {
-    const events: { data?: { list?: unknown } } = await erp('/v2/list', { objectType: 'WebHookDef',
-      criteriaStr: `id = '${row.id}' and webHookDefEvents.eventDefId = '${event}'`,
-      fields: ['id'], firstResult: 0, maxResult: 2, page: true });
-    const matches = events?.data?.list;
-    if (!Array.isArray(matches) || matches.length !== 1 || object(matches[0]).id !== row.id) {
+    const response: { list: Record<string, unknown>[]; total: number } = await queryErpList<Record<string, unknown>>(workspaceErp, {
+      objectType: 'WebHookDef',
+      criteriaStr: 'id = :rowId and webHookDefEvents.eventDefId = :eventDefId',
+      variables: { rowId, eventDefId: event },
+      fields: ['id'],
+      firstResult: 0,
+      maxResult: 2,
+      includeTotal: false,
+    });
+    const matches: Record<string, unknown>[] = response.list;
+    if (!Array.isArray(matches) || matches.length !== 1 || object(matches[0]).id !== rowId) {
       throw new Error('receipt_subscription_scope_mismatch');
     }
   }
@@ -86,11 +99,20 @@ export async function activateReceipt(input: { receiptId: string; activationId: 
   let row = await find(state);
   if (!row) {
     try {
-      const created = await erp('/v2/add', { objectType: 'WebHookDef', data: {
-        ...identity(state.activationId), callbackUrl: state.callbackUrl, verifyToken: state.verifyToken,
-        headers: deliveryHeaders(state), encryptKey: '', etcdKey: '', jsfName: '',
-        webHookDefEvents: EVENTS.map(eventDefId => ({ eventDefId })),
-      } });
+      const created = await getWorkspaceErp().createObject<{ id?: unknown }>('WebHookDef', {
+        data: {
+          ...identity(state.activationId),
+          callbackUrl: state.callbackUrl,
+          verifyToken: state.verifyToken,
+          headers: deliveryHeaders(state),
+          encryptKey: '',
+          etcdKey: '',
+          jsfName: '',
+          webHookDefEvents: EVENTS.map(eventDefId => ({ eventDefId })),
+        },
+        saveAsDraft: false,
+        ignoreWarning: true,
+      });
       workflowId(created?.id); state.subscriptionId = created.id;
     } catch {
       row = await find(state);
@@ -111,10 +133,16 @@ export async function deactivateReceipt(input: { activationId: string; subscript
   if (!state) {
     // 已清理后的重试：只确认本 activation 的外部身份不存在，绝不删除未持有凭据的行。
     const expected = identity(input.activationId);
-    const result = await erp('/v2/list', { objectType: 'WebHookDef',
-      criteriaStr: Object.entries(expected).map(([name, value]) => `${name} = '${value}'`).join(' and '),
-      fields: ['id'], firstResult: 0, maxResult: 2, page: true });
-    if (!Array.isArray(result?.data?.list) || result.data.list.length !== 0) throw new Error('receipt_subscription_state_missing');
+    const { list: rows } = await queryErpList(getWorkspaceErp(), {
+      objectType: 'WebHookDef',
+      criteriaStr: 'externalSystemCode = :externalSystemCode and externalObjectType = :externalObjectType and externalObjectId = :externalObjectId',
+      variables: expected,
+      fields: ['id'],
+      firstResult: 0,
+      maxResult: 2,
+      includeTotal: false,
+    });
+    if (!Array.isArray(rows) || rows.length !== 0) throw new Error('receipt_subscription_state_missing');
     return;
   }
   if (input.subscriptionRef !== null && state.subscriptionId !== input.subscriptionRef) {
@@ -125,7 +153,7 @@ export async function deactivateReceipt(input: { activationId: string; subscript
     || (await connectionContext()).externalTenantId !== state.tenant) throw new Error('receipt_subscription_scope_mismatch');
   state.status = 'revoked'; await save(state);
   const row = await find(state);
-  if (row) await erp('/v2/delete', { objectType: 'WebHookDef', objectId: row.id });
+  if (row) await getWorkspaceErp().deleteObject('WebHookDef', String(row.id));
   if (await find(state)) throw new Error('receipt_subscription_delete_incomplete');
   await kv.delete(key(input.activationId));
 }
@@ -133,12 +161,17 @@ export async function deactivateReceipt(input: { activationId: string; subscript
 /** 卸载的受控生命周期仍可使用 Connection/KV；只清理本 Installation 持有状态的行。 */
 export async function cleanupReceiptWorkflows() {
   const activations: string[] = [];
+  const workspaceErp = getWorkspaceErp();
   let offset = 0;
   for (;;) {
-    const result = await erp('/v2/list', { objectType: 'WebHookDef',
-      criteriaStr: `externalSystemCode = '${ERP_EXTERNAL_SYSTEM_CODE}' and externalObjectType = '${TYPE}'`,
-      fields: ['id', 'externalObjectId'], firstResult: offset, maxResult: 50, page: true });
-    const rows = result?.data?.list, count = result?.data?.page?.count;
+    const { list: rows, total: count } = await queryErpList(workspaceErp, {
+      objectType: 'WebHookDef',
+      criteriaStr: 'externalSystemCode = :externalSystemCode and externalObjectType = :externalObjectType',
+      variables: { externalSystemCode: ERP_EXTERNAL_SYSTEM_CODE, externalObjectType: TYPE },
+      fields: ['id', 'externalObjectId'],
+      firstResult: offset,
+      maxResult: 50,
+    });
     if (!Array.isArray(rows) || rows.length > 50 || !Number.isSafeInteger(count) || count < 0 || count > 500
       || offset + rows.length > count || rows.length === 0 && offset < count) throw new Error('receipt_subscription_list_invalid');
     for (const candidate of rows) {

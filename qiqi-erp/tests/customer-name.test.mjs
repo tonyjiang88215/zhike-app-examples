@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {routeOpenApi} from './helpers/runtime-sdk.mjs';
 import {ZHIKE_OPEN_API_BASE} from '../src/server/platform-endpoints.ts';
+import {gqlListResult,v1Ok} from './helpers/graphql-mock.mjs';
 
 const built=await build({entryPoints:['src/server/customer-name.ts'],bundle:true,write:false,format:'esm',platform:'node',
   alias:{'@77-zhike/app-sdk/server':resolve('tests/helpers/runtime-sdk.mjs')}});
@@ -28,14 +29,15 @@ function fixture({linked=true,localName='智客名称',erpName='企企名称'}={
     const platform=await routeOpenApi(url,init);if(platform)return platform;
     if(String(url).endsWith('/self'))return Response.json({workspaceId:'tenant1',clientId:'own-client'});
     if(String(url).includes('/idps/userinfo'))return Response.json({tenant_id:'tenant1',tenant_name:'test'});
-    if(String(url).includes('/v2/')) {
-      const request=JSON.parse(JSON.parse(init.body).json);
-      if(String(url).endsWith('/update')) {
-        assert.deepEqual(request,{objectType:'Customer',data:{id:'erp1',name:state.localName}});
-        state.erpWrites++;state.erpName=state.localName;
-      }
-      return Response.json({json:JSON.stringify(String(url).endsWith('/list')
-        ? {data:{list:[{id:'erp1',name:state.erpName}]}} : {success:true})});
+    if(String(url).includes('/erx/api/v1/graphql')) {
+      return v1Ok(gqlListResult([{id:'erp1',name:state.erpName}]));
+    }
+    if(String(url).endsWith('/erx/api/v1/objects/Customer/erp1')) {
+      assert.equal(init.method,'PATCH');
+      const request=JSON.parse(init.body);
+      assert.deepEqual(request.data,{name:state.localName});
+      state.erpWrites++;state.erpName=state.localName;
+      return v1Ok({id:'erp1'});
     }
     assert.equal(String(url),`${ZHIKE_OPEN_API_BASE}/objects/accounts/records/local1`);
     if(init.method==='PATCH') {

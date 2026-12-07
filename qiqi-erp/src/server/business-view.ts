@@ -1,5 +1,6 @@
 import { connectionContext } from './erp-context.js';
 import { createCurrentUserErp, getQiqiClientForWorkspace, resolveCurrentUserPersonnel } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { getWorkspaceConnection } from '@77-zhike/app-sdk/server';
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
 import {
@@ -90,15 +91,15 @@ async function readErpCustomers(externalIds: readonly string[], erp: CurrentUser
   const ids = [...new Set(externalIds)];
   if (!ids.length) return new Map<string, ErpCustomer>();
   ids.forEach(id => validateId(id, 'erp_customer_id_invalid'));
-  const result = await erp('/v2/list', {
+  const { list: rows } = await queryErpList(erp, {
     objectType: 'Customer',
     fields: ['id', 'name'],
-    criteriaStr: ids.map(id => `id = '${id}'`).join(' or '),
+    criteriaStr: 'id in :ids',
+    variables: { ids },
     firstResult: 0,
     maxResult: Math.min(ids.length + 1, 100),
-    page: true,
-  }) as { data?: { list?: unknown } };
-  const rows = result.data?.list;
+    includeTotal: false,
+  });
   if (!Array.isArray(rows) || rows.length > ids.length) fail('qiqi_customer_page_invalid');
   const customers = new Map<string, ErpCustomer>();
   for (const value of rows) {
@@ -115,32 +116,33 @@ async function readProjectBusiness(customerIds: readonly string[], erp: CurrentU
   const ids = [...new Set(customerIds)];
   if (!ids.length) return [];
   ids.forEach(id => validateId(id, 'erp_customer_id_invalid'));
-  const criteriaStr = ids.map(id => `customerId = '${id}'`).join(' or ');
+  const criteriaStr = 'customerId in :customerIds';
+  const variables = { customerIds: ids };
   const [rows, contractRows] = await Promise.all([(async () => {
     const values: unknown[] = [];
     let firstResult = 0;
     let knownTotal: number | null = null;
     while (true) {
-      const result = await erp('/v2/list', {
-        objectType: 'Project', fields: PROJECT_FIELDS, criteriaStr,
-        firstResult, maxResult: PAGE_SIZE, page: true,
-      }) as { data?: { page?: { count?: unknown }; list?: unknown } };
-      const pageRows = result.data?.list;
-      const total = result.data?.page?.count;
+      const { list: pageRows, total } = await queryErpList(erp, {
+        objectType: 'Project',
+        fields: PROJECT_FIELDS,
+        criteriaStr,
+        variables,
+        firstResult,
+        maxResult: PAGE_SIZE,
+      });
       if (!Array.isArray(pageRows) || pageRows.length > PAGE_SIZE
-        || (total !== undefined && (!Number.isSafeInteger(total) || Number(total) < 0))) {
+        || !Number.isSafeInteger(total) || total < 0) {
         fail('qiqi_business_project_page_invalid');
       }
-      if (typeof total === 'number') {
-        if (knownTotal !== null && total !== knownTotal) fail('qiqi_business_project_page_invalid');
-        knownTotal = total;
-        if (total > MAX_PROJECTS) fail('qiqi_business_project_limit_exceeded');
-      }
-      if (knownTotal !== null && (firstResult + pageRows.length > knownTotal
-        || (!pageRows.length && firstResult < knownTotal))) fail('qiqi_business_project_page_invalid');
+      if (knownTotal !== null && total !== knownTotal) fail('qiqi_business_project_page_invalid');
+      knownTotal = total;
+      if (total > MAX_PROJECTS) fail('qiqi_business_project_limit_exceeded');
+      if (firstResult + pageRows.length > knownTotal
+        || (!pageRows.length && firstResult < knownTotal)) fail('qiqi_business_project_page_invalid');
       values.push(...pageRows);
       firstResult += pageRows.length;
-      if (knownTotal === null ? pageRows.length < PAGE_SIZE : firstResult === knownTotal) break;
+      if (firstResult === knownTotal) break;
       if (firstResult >= MAX_PROJECTS) fail('qiqi_business_project_limit_exceeded');
     }
     if (values.length > MAX_PROJECTS) fail('qiqi_business_project_limit_exceeded');
@@ -150,26 +152,26 @@ async function readProjectBusiness(customerIds: readonly string[], erp: CurrentU
     let firstResult = 0;
     let knownTotal: number | null = null;
     while (true) {
-      const result = await erp('/v2/list', {
-        objectType: 'ArContract', fields: RECEIVABLE_CONTRACT_FIELDS, criteriaStr,
-        firstResult, maxResult: PAGE_SIZE, page: true,
-      }) as { data?: { page?: { count?: unknown }; list?: unknown } };
-      const pageRows = result.data?.list;
-      const total = result.data?.page?.count;
+      const { list: pageRows, total } = await queryErpList(erp, {
+        objectType: 'ArContract',
+        fields: RECEIVABLE_CONTRACT_FIELDS,
+        criteriaStr,
+        variables,
+        firstResult,
+        maxResult: PAGE_SIZE,
+      });
       if (!Array.isArray(pageRows) || pageRows.length > PAGE_SIZE
-        || (total !== undefined && (!Number.isSafeInteger(total) || Number(total) < 0))) {
+        || !Number.isSafeInteger(total) || total < 0) {
         fail('qiqi_business_contract_page_invalid');
       }
-      if (typeof total === 'number') {
-        if (knownTotal !== null && total !== knownTotal) fail('qiqi_business_contract_page_invalid');
-        knownTotal = total;
-        if (total > MAX_CONTRACTS) fail('qiqi_business_contract_limit_exceeded');
-      }
-      if (knownTotal !== null && (firstResult + pageRows.length > knownTotal
-        || (!pageRows.length && firstResult < knownTotal))) fail('qiqi_business_contract_page_invalid');
+      if (knownTotal !== null && total !== knownTotal) fail('qiqi_business_contract_page_invalid');
+      knownTotal = total;
+      if (total > MAX_CONTRACTS) fail('qiqi_business_contract_limit_exceeded');
+      if (firstResult + pageRows.length > knownTotal
+        || (!pageRows.length && firstResult < knownTotal)) fail('qiqi_business_contract_page_invalid');
       values.push(...pageRows);
       firstResult += pageRows.length;
-      if (knownTotal === null ? pageRows.length < PAGE_SIZE : firstResult === knownTotal) break;
+      if (firstResult === knownTotal) break;
       if (firstResult >= MAX_CONTRACTS) fail('qiqi_business_contract_limit_exceeded');
     }
     if (values.length > MAX_CONTRACTS) fail('qiqi_business_contract_limit_exceeded');
@@ -225,14 +227,23 @@ export async function readCustomerBusinessCacheScope(recordId: string) {
     verify: async (projectIds: string[] = []) => {
       const erp = await createCurrentUserErp(client);
       projectIds.forEach(id => validateId(id, 'project_id_invalid'));
-      const [customers, response] = await Promise.all([
+      const [customers, projectResult] = await Promise.all([
         readErpCustomers([link.externalId], erp),
-        projectIds.length ? erp('/v2/list', { objectType: 'Project', fields: ['id'],
-          criteriaStr: projectIds.map(id => `id = '${id}'`).join(' or '), firstResult: 0, maxResult: 21, page: true }) as Promise<{data?:{list?:unknown}}> : Promise.resolve(null),
+        projectIds.length
+          ? queryErpList<{ id?: unknown }>(erp, {
+              objectType: 'Project',
+              fields: ['id'],
+              criteriaStr: 'id in :projectIds',
+              variables: { projectIds },
+              firstResult: 0,
+              maxResult: 21,
+              includeTotal: false,
+            })
+          : Promise.resolve(null),
       ]);
       if (!customers.has(link.externalId)) fail('customer_cache_not_visible');
       if (projectIds.length) {
-        const rows = response?.data?.list;
+        const rows = projectResult?.list;
         if (!Array.isArray(rows) || rows.length !== projectIds.length || rows.some(row => !projectIds.includes(String(row?.id)))) fail('customer_cache_project_not_visible');
       }
     },

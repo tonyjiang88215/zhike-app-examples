@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { ZHIKE_API_ORIGIN, ZHIKE_OPEN_API_BASE } from '../src/server/platform-endpoints.ts';
 import { ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
+import { gqlListResult, parseGraphqlListQuery, v1Error, v1Ok } from './helpers/graphql-mock.mjs';
 
 const bundle = await build({ stdin: { resolveDir: process.cwd(), contents: `
   export { default as activate } from './src/app/blocks/receipt-effective/activate.ts';
@@ -15,7 +16,7 @@ const bundle = await build({ stdin: { resolveDir: process.cwd(), contents: `
 ` }, bundle: true, write: false, format: 'esm', platform: 'node',
   alias: { '@77-zhike/app-sdk/server': resolve('tests/helpers/runtime-sdk.mjs') } });
 const api = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
-const envelope = list => Response.json({ json: JSON.stringify({ data: { list, page: { count: list.length } }, errors: [] }) });
+const envelope = list => v1Ok(gqlListResult(list));
 const activation = { config: { receiptId: 'receipt-1' }, activationId: 'activation-1',
   triggerCallbackUrl: 'https://workflow.example.test/callback?proof=fixture' };
 const config = { accountId: 'account-1', receiptId: 'receipt-1', contractId: 'contract-1', externalTenantId: 'tenant-1' };
@@ -65,22 +66,22 @@ function fixture(options = {}) {
           localId: personnel ? 'member-1' : 'account-1', externalId: personnel ? 'user-1' : 'customer-1', revision: 1 });
       }
     }
-    if (target.pathname === '/v2/list') {
-      const query = JSON.parse(JSON.parse(init.body).json); state.queries.push(query);
+    if (target.pathname === '/erx/api/v1/graphql') {
+      const query = parseGraphqlListQuery(JSON.parse(init.body)); state.queries.push(query);
       if (query.objectType === 'WebHookDef') {
         if (query.fields.some(field => typeof field === 'object')) {
-          return Response.json({ json: JSON.stringify({ errors: [{ message: 'Invalid Syntax' }] }) });
+          return v1Error('VALIDATION_ERROR', null, 'Invalid Syntax', 422);
         }
         return envelope(state.defs.filter(item => {
-        const id = query.criteriaStr.match(/(?:^|\s)id = '([^']+)'/)?.[1];
-        const event = query.criteriaStr.match(/webHookDefEvents.eventDefId = '([^']+)'/)?.[1];
-        if (id && item.id !== id || event && !item.webHookDefEvents.some(row => row.eventDefId === event)) return false;
-        for (const name of ['externalSystemCode', 'externalObjectType', 'externalObjectId']) {
-          const wanted = query.criteriaStr.match(new RegExp(`${name} = '([^']+)'`))?.[1];
-          if (wanted && item[name] !== wanted) return false;
-        }
-        return true;
-      }).map(item => Object.fromEntries(query.fields.filter(field => field in item).map(field => [field, item[field]]))));
+          const id = query.variables.id ?? query.variables.rowId;
+          const event = query.variables.eventDefId;
+          if (id && item.id !== id || event && !item.webHookDefEvents.some(row => row.eventDefId === event)) return false;
+          for (const name of ['externalSystemCode', 'externalObjectType', 'externalObjectId']) {
+            const wanted = query.variables[name];
+            if (wanted && item[name] !== wanted) return false;
+          }
+          return true;
+        }).map(item => Object.fromEntries(query.fields.filter(field => field in item).map(field => [field, item[field]]))));
       }
       if (query.objectType === 'User') return envelope([{ id: 'user-1', code: 'U001', name: '测试成员',
         statusId: 'UserStatus.incumbent', isBizUser: true, isLoginUser: true,
@@ -88,17 +89,20 @@ function fixture(options = {}) {
       if (query.objectType === 'Receipt') return envelope(options.noReceipt ? [] : [state.receipt]);
       if (query.objectType === 'ArContract') return envelope(options.noContract ? [] : [state.contract]);
     }
-    if (target.pathname === '/v2/add') {
-      const payload = JSON.parse(JSON.parse(init.body).json); state.writes.push(payload);
+    if (target.pathname === '/erx/api/v1/objects/WebHookDef' && init.method === 'POST') {
+      const payload = JSON.parse(init.body);
+      state.writes.push({ objectType: 'WebHookDef', ...payload });
+      assert.equal(payload.saveAsDraft, false);
       state.defs.push({ id: 'subscription-1', ...payload.data });
       if (options.lostCreateResponse) throw new Error('network_reply_lost');
-      return Response.json({ json: JSON.stringify({ id: 'subscription-1', errors: [] }) });
+      return v1Ok({ id: 'subscription-1' });
     }
-    if (target.pathname === '/v2/delete') {
-      const payload = JSON.parse(JSON.parse(init.body).json); state.writes.push(payload);
+    if (target.pathname.startsWith('/erx/api/v1/objects/WebHookDef/') && init.method === 'DELETE') {
+      const objectId = decodeURIComponent(target.pathname.split('/').at(-1));
+      state.writes.push({ objectType: 'WebHookDef', objectId });
       if (options.deleteFails) throw new Error('network_failure');
-      state.defs = state.defs.filter(item => item.id !== payload.objectId);
-      return Response.json({ json: JSON.stringify({ errors: [] }) });
+      state.defs = state.defs.filter(item => item.id !== objectId);
+      return v1Ok({ id: objectId });
     }
     throw new Error('unhandled_workflow_test_request');
   };
@@ -163,7 +167,7 @@ test('回读配置不一致和错误 subscriptionRef 不修改别人的订阅', 
 });
 test('真实 ERP 不支持事件子表投影时逐项读回；缺少更新事件拒绝激活及删除', async () => {
   const state = fixture(); await api.activate(activation);
-  assert.ok(state.queries.some(query => query.criteriaStr.includes("webHookDefEvents.eventDefId = 'BHL4G361P930102'")));
+  assert.ok(state.queries.some(query => query.criteriaStr.includes('webHookDefEvents.eventDefId = :eventDefId') && query.variables.eventDefId === 'BHL4G361P930102'));
   state.defs[0].webHookDefEvents = [{ eventDefId: 'BHL4G361P930101' }];
   await assert.rejects(api.activate(activation), /scope_mismatch/);
   await assert.rejects(api.deactivate({ activationId: activation.activationId, subscriptionRef: 'subscription-1' }), /scope_mismatch/);
@@ -189,7 +193,7 @@ test('机器 Step 用可信负责人读取实时部分/完整回款，无前台 
   assert.equal(second.outcome, 'settled'); assert.equal(second.data.outstandingAmount, 0);
   assert.equal(state.writes.length, 0);
   assert.equal(state.queries.filter(q => q.objectType === 'ArContract').length, 2, '无经营数据缓存');
-  assert.ok(state.queries.filter(q => q.objectType === 'Receipt').every(q => q.criteriaStr === "id = 'receipt-1'"));
+  assert.ok(state.queries.filter(q => q.objectType === 'Receipt').every(q => q.criteriaStr === 'id = :receiptId' && q.variables.receiptId === 'receipt-1'));
 });
 test('缺客户/负责人映射返回无财务数据；缺人员或禁用身份失败关闭', async () => {
   for (const options of [{ noOwner: true }, { noCustomerSet: true }, { noCustomerLink: true }]) {

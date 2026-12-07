@@ -3,6 +3,8 @@ import test from 'node:test';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
+import { gqlListResult, v1Ok } from './helpers/graphql-mock.mjs';
+
 const built = await build({
   entryPoints: ['src/app/events/connection-added.event.ts'],
   bundle: true,
@@ -18,9 +20,7 @@ const { default: connectionAdded } = await import(
 const user = { id: 'ERP-U1', code: '001', name: '测试人员', statusId: 'UserStatus.incumbent',
   isBizUser: true, disabledTime: null, department: null };
 const department = { id: 'ERP-D1', code: 'D001', name: '测试部门', disabledTime: null, parent: null };
-const page = item => Response.json({
-  json: JSON.stringify({ data: { list: [item], page: { count: 1 } }, errors: [] }),
-});
+const page = item => v1Ok(gqlListResult([item], 1));
 
 test('OAuth 成功后只验证只读目录，不创建 Webhook Handler 或写入 KV', async () => {
   const calls = [];
@@ -34,7 +34,7 @@ test('OAuth 成功后只验证只读目录，不创建 Webhook Handler 或写入
     if (String(url).endsWith('/idps/userinfo')) {
       return Response.json({ tenant_id: 'ERP-T1', tenant_name: '测试 ERP 租户' });
     }
-    const body = String(url).includes('/v2/list');
+    const body = String(url).includes('/erx/api/v1/graphql');
     assert.equal(body, true);
     return calls.length === 0
       ? (calls.push('erp-list'), page(user))

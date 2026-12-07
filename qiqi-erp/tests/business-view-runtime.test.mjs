@@ -4,6 +4,7 @@ import { build } from 'esbuild';
 import { resolve } from 'node:path';
 import { ZHIKE_API_ORIGIN, ZHIKE_OPEN_API_BASE } from '../src/server/platform-endpoints.ts';
 import { ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
+import { gqlListResult, parseGraphqlListQuery, v1Ok } from './helpers/graphql-mock.mjs';
 
 const OPEN_API_PATH = new URL(ZHIKE_OPEN_API_BASE).pathname;
 
@@ -24,9 +25,7 @@ async function freshFunction() {
   const module = await import(`data:text/javascript;base64,${Buffer.from(built.outputFiles[0].text).toString('base64')}#invocation-${++invocation}`);
   return module.default;
 }
-const erpEnvelope = (list, count = list.length) => Response.json({
-  json: JSON.stringify({ data: { page: { count }, list }, errors: [] }),
-});
+const erpEnvelope = (list, count = list.length) => v1Ok(gqlListResult(list, count));
 
 function fixture({ customerVisible = true, customerLinkMissing = false,
   customerRequestFails = false, includePayableContract = false,
@@ -78,8 +77,8 @@ function fixture({ customerVisible = true, customerLinkMissing = false,
         return Response.json({ objectSlug: 'accounts', recordId: 'account-1', displayLabel: '智客客户', values: {} });
       }
     }
-    if (target.pathname === '/v2/list') {
-      const query = JSON.parse(JSON.parse(init.body).json);
+    if (target.pathname === '/erx/api/v1/graphql') {
+      const query = parseGraphqlListQuery(JSON.parse(init.body));
       state.erpQueries.push(query);
       if (query.objectType === 'User') return erpEnvelope([{ id: 'user-1', code: 'U001', name: '企企用户',
         statusId: 'UserStatus.incumbent', isBizUser: true, isLoginUser: true, disabledTime: null,
@@ -164,8 +163,8 @@ test('Record Server Function 通过 OAuth REST 查询真实 Project 经营字段
   assert.equal(state.maxConcurrentBusinessQueries, 2);
   const projectQuery = state.erpQueries.find(query => query.objectType === 'Project');
   assert.ok(projectQuery);
-  assert.equal(projectQuery.criteriaStr, "customerId = 'customer-1'");
-  assert.equal(projectQuery.page, true);
+  assert.equal(projectQuery.criteriaStr, 'customerId in (:customerIds)');
+  assert.deepEqual(projectQuery.variables.customerIds, ['customer-1']);
   assert.equal(projectQuery.maxResult, 100);
   const contractField = projectQuery.fields.find(field => field.fieldName === 'contractViews');
   const settlementField = projectQuery.fields.find(field => field.fieldName === 'contractSettlementItems');
@@ -179,7 +178,8 @@ test('Record Server Function 通过 OAuth REST 查询真实 Project 经营字段
   assert.ok(projectQuery.fields.includes('billTypeId'));
   const receivableQuery = state.erpQueries.find(query => query.objectType === 'ArContract');
   assert.ok(receivableQuery);
-  assert.equal(receivableQuery.criteriaStr, "customerId = 'customer-1'");
+  assert.equal(receivableQuery.criteriaStr, 'customerId in (:customerIds)');
+  assert.deepEqual(receivableQuery.variables.customerIds, ['customer-1']);
   assert.ok(receivableQuery.fields.includes('projectId'));
   assert.deepEqual(receivableQuery.fields.find(field => field.fieldName === 'project').fields,
     ['id', 'code', 'name', 'billTypeId']);
@@ -217,7 +217,7 @@ test('Server Function 在客户项目为空时仍读取并缓存客户名下带�
   assert.equal(value.outstandingAmount, 510000);
   assert.equal(value.contracts[0].projectId, 'project-without-customer');
   assert.ok(state.erpQueries.filter(q => ['Project', 'ArContract'].includes(q.objectType))
-    .every(q => q.criteriaStr === "customerId = 'customer-1'"));
+    .every(q => q.criteriaStr === 'customerId in (:customerIds)' && q.variables.customerIds?.[0] === 'customer-1'));
   assert.equal(value.cacheInfo.stored,true);
   const cached = await read({ object: 'accounts', recordId: 'account-1' });
   assert.deepEqual({...cached,cacheInfo:undefined},{...value,cacheInfo:undefined});
@@ -344,7 +344,7 @@ test('独立客户 Action 共用获权 Link/ERP Reader，CRM 业务读用个人�
   const value=await action.execute({subject:{object:'accounts',recordId:'account-1'}});
   assert.equal(value.status,'ready'); assert.equal(value.level,'summary'); assert.equal(value.customer.name,'智客客户');
   assert.equal(value.contractAmount,1000); assert.equal(value.outstandingAmount,600); assert.equal(value.costComplete,false);
-  assert.ok(state.erpQueries.some(q=>q.objectType==='Customer'&&q.criteriaStr==="id = 'customer-1'"));
+  assert.ok(state.erpQueries.some(q=>q.objectType==='Customer'&&q.criteriaStr==='id in (:ids)'&&q.variables.ids?.[0]==='customer-1'));
   assert.ok(calls.filter(([path])=>path.includes('/objects/')).every(([, ,auth])=>auth==='Bearer test-current-user-token'));
   assert.ok(calls.filter(([path])=>path.includes('/link-sets')).every(([, ,auth])=>auth==='Bearer test-zhike-token'));
   assert.equal(calls.some(([path,method])=>path.startsWith('/v1/')&&!['GET'].includes(method)),false);

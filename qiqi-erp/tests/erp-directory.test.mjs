@@ -2,12 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createDirectory } from '../src/server/erp/directory.ts';
 import { ERP_API_ORIGIN, ERP_ENVIRONMENT_KEY } from '../src/server/erp/environment.ts';
+import { gqlListResult, parseGraphqlListQuery, v1Error, v1Ok } from './helpers/graphql-mock.mjs';
 
 const token = 'fixture-only-token';
 const user = { id: 'ERP-U1', code: '001', name: '测试人员', statusId: 'UserStatus.incumbent',
   isBizUser: true, isLoginUser: true, mobile: '13800000000', email: 'user@example.com', disabledTime: null,
   department: { id: 'ERP-D1', code: 'D001', name: '测试部门' } };
-const envelope = (list, count = list.length) => Response.json({ json: JSON.stringify({ data: { list, page: { count } }, errors: [] }) });
+const envelope = (list, count = list.length) => v1Ok(gqlListResult(list, count));
 
 function fixture(reply = () => envelope([user], 21)) {
   const requests = [];
@@ -22,15 +23,14 @@ test('人员查询使用固定 OAuth 接口、字段和偏移分页，只投影�
   const f = fixture(() => envelope([{ ...user, idNumber: 'must-not-leak' }], 41));
   const result = await f.directory.listPeople({ offset: 20, limit: 20 });
   const { url, init } = f.requests[0];
-  assert.equal(url, `${ERP_API_ORIGIN}/v2/list`);
+  assert.equal(url, `${ERP_API_ORIGIN}/erx/api/v1/graphql`);
   assert.equal(init.method, 'POST');
   assert.equal(init.headers.Authorization, `Bearer ${token}`);
   assert.equal(init.redirect, 'manual');
-  const query = JSON.parse(JSON.parse(init.body).json);
+  const query = parseGraphqlListQuery(JSON.parse(init.body));
   assert.equal(query.objectType, 'User');
   assert.equal(query.firstResult, 20);
   assert.equal(query.maxResult, 20);
-  assert.equal(query.page, true);
   assert.ok(!query.fields.includes('idNumber'));
   assert.ok(query.fields.includes('mobile'));
   assert.ok(query.fields.includes('email'));
@@ -43,9 +43,11 @@ test('规则复验只允许姓名、手机号和邮箱的精确条件', async ()
   const f = fixture(() => envelope([user]));
   await f.directory.listLoginPeopleByRule('mobile', '13800000000', { offset: 0, limit: 20 });
   await f.directory.listLoginPeopleByRule('email', "A'B@example.com", { offset: 0, limit: 20 });
-  const queries = f.requests.map(({ init }) => JSON.parse(JSON.parse(init.body).json));
-  assert.equal(queries[0].criteriaStr, "isLoginUser = true and mobile = '13800000000'");
-  assert.equal(queries[1].criteriaStr, "isLoginUser = true and email = 'A''B@example.com'");
+  const queries = f.requests.map(({ init }) => parseGraphqlListQuery(JSON.parse(init.body)));
+  assert.equal(queries[0].criteriaStr, 'isLoginUser = true and mobile = :value');
+  assert.equal(queries[0].variables.value, '13800000000');
+  assert.equal(queries[1].criteriaStr, 'isLoginUser = true and email = :value');
+  assert.equal(queries[1].variables.value, "A'B@example.com");
   assert.throws(() => f.directory.listLoginPeopleByRule('department', 'D1'), { message: 'qiqi_invalid_query' });
 });
 
@@ -55,17 +57,19 @@ test('部门规则复验只按名称精确查询，不退化为模糊搜索', as
   assert.deepEqual(await f.directory.listDepartmentsByName(" 研'发部 ", { offset: 0, limit: 20 }), {
     items: [row], total: 1, nextOffset: null,
   });
-  const query = JSON.parse(JSON.parse(f.requests[0].init.body).json);
+  const query = parseGraphqlListQuery(JSON.parse(f.requests[0].init.body));
   assert.equal(query.objectType, 'Department');
-  assert.equal(query.criteriaStr, "name = '研''发部'");
+  assert.equal(query.criteriaStr, 'name = :value');
+  assert.equal(query.variables.value, "研'发部");
 });
 
 test('已离职人员仍按 ID 回显；未知人员返回 null', async () => {
   const former = { ...user, statusId: 'UserStatus.resignation', isBizUser: false };
   const f = fixture(() => envelope([former]));
   assert.deepEqual(await f.directory.getPerson(user.id), former);
-  const query = JSON.parse(JSON.parse(f.requests[0].init.body).json);
-  assert.equal(query.criteriaStr, "id = 'ERP-U1'");
+  const query = parseGraphqlListQuery(JSON.parse(f.requests[0].init.body));
+  assert.equal(query.criteriaStr, 'id = :id');
+  assert.equal(query.variables.id, 'ERP-U1');
   assert.equal(query.maxResult, 2);
   assert.equal(await fixture(() => envelope([])).directory.getPerson('missing'), null);
 });
@@ -88,16 +92,18 @@ test('非法分页和通配输入拒绝后不发请求', async () => {
   assert.equal(f.requests.length, 0);
 });
 
-test('姓名编码搜索固定字段、转义引号且保留分页', async () => {
+test('姓名编码搜索固定字段、参数化绑定且保留分页', async () => {
   const f = fixture(() => envelope([]));
   await f.directory.listPeople({ query: " x' or '1'='1 ", offset: 20 });
-  const query = JSON.parse(JSON.parse(f.requests[0].init.body).json);
-  assert.equal(query.criteriaStr, "(name like '%x'' or ''1''=''1%' or code like '%x'' or ''1''=''1%')");
+  const query = parseGraphqlListQuery(JSON.parse(f.requests[0].init.body));
+  assert.equal(query.criteriaStr, '(name like :searchPattern or code like :searchPattern)');
+  assert.equal(query.variables.searchPattern, "%x' or '1'='1%");
   assert.equal(query.firstResult, 20);
   await f.directory.listDepartments({ query: '研发' });
-  const departmentQuery = JSON.parse(JSON.parse(f.requests[1].init.body).json);
+  const departmentQuery = parseGraphqlListQuery(JSON.parse(f.requests[1].init.body));
   assert.equal(departmentQuery.objectType, 'Department');
-  assert.equal(departmentQuery.criteriaStr, "(name like '%研发%' or code like '%研发%')");
+  assert.equal(departmentQuery.criteriaStr, '(name like :searchPattern or code like :searchPattern)');
+  assert.equal(departmentQuery.variables.searchPattern, '%研发%');
 });
 
 test('HTTP 失败和业务失败不能伪装成空名单，错误不保留响应正文', async () => {
@@ -110,13 +116,13 @@ test('HTTP 失败和业务失败不能伪装成空名单，错误不保留响应
     });
   }
   const replies = [
-    { error: token },
-    { json: JSON.stringify({ errors: [{ message: token }] }) },
-    { json: 'not-json' },
-    { json: JSON.stringify({ data: { list: [], page: { count: -1 } }, errors: [] }) },
-    { json: JSON.stringify({ data: { list: [{ id: user.id }], page: { count: 1 } }, errors: [] }) },
+    () => v1Error('VALIDATION_ERROR', null, token, 422),
+    () => Response.json({ unexpected: true }),
+    () => new Response('not-json', { status: 200 }),
+    () => v1Ok(gqlListResult([], -1)),
+    () => v1Ok(gqlListResult([{ id: user.id }], 1)),
   ];
-  for (const reply of replies) await assert.rejects(fixture(() => Response.json(reply)).directory.listPeople(), error => {
+  for (const makeReply of replies) await assert.rejects(fixture(makeReply).directory.listPeople(), error => {
     assert.ok(error.message.startsWith('qiqi_'));
     assert.ok(!JSON.stringify(error).includes(token));
     return true;
@@ -161,14 +167,16 @@ test('系统用户候选在 ERP 查询端过滤，搜索和50条分页保留；�
   await f.directory.listLoginPeople({ query: "张'三", offset: 50, limit: 50 });
   await f.directory.getPerson('old-user');
   await f.directory.listPeople({ limit: 100 });
-  const queries = f.requests.map(({ init }) => JSON.parse(JSON.parse(init.body).json));
+  const queries = f.requests.map(({ init }) => parseGraphqlListQuery(JSON.parse(init.body)));
   assert.equal(queries[0].criteriaStr, 'isLoginUser = true');
   assert.equal(queries[0].maxResult, 50);
-  assert.equal(queries[1].criteriaStr, "isLoginUser = true and (name like '%张''三%' or code like '%张''三%')");
+  assert.equal(queries[1].criteriaStr, 'isLoginUser = true and (name like :searchPattern or code like :searchPattern)');
+  assert.equal(queries[1].variables.searchPattern, "%张'三%");
   assert.equal(queries[1].firstResult, 50);
   assert.equal(queries[1].maxResult, 50);
-  assert.equal(queries[2].criteriaStr, "id = 'old-user'");
-  assert.equal(queries[3].criteriaStr, undefined);
+  assert.equal(queries[2].criteriaStr, 'id = :id');
+  assert.equal(queries[2].variables.id, 'old-user');
+  assert.equal(queries[3].criteriaStr, 'id is not null');
 });
 
 test('登录资格只通过查询条件证明，不请求企企不支持的 isLoginUser 投影字段', async () => {
@@ -176,8 +184,9 @@ test('登录资格只通过查询条件证明，不请求企企不支持的 isLo
   delete row.isLoginUser;
   const f = fixture(() => envelope([row]));
   const person = await f.directory.getLoginPerson(row.id);
-  const query = JSON.parse(JSON.parse(f.requests[0].init.body).json);
-  assert.equal(query.criteriaStr, "isLoginUser = true and id = 'ERP-U1'");
+  const query = parseGraphqlListQuery(JSON.parse(f.requests[0].init.body));
+  assert.equal(query.criteriaStr, 'isLoginUser = true and id = :id');
+  assert.equal(query.variables.id, 'ERP-U1');
   assert.equal(query.fields.includes('isLoginUser'), false);
   assert.equal(person.isLoginUser, true);
 });
@@ -203,11 +212,11 @@ test('按 ID 批量读取合并为一次查询，去重后不重复取数', asyn
   // 页面只需回显已绑定条目，此前为取几个名字要串行翻遍整个目录（100/页）。
   const f = fixture(() => envelope([user]));
   const found = await f.directory.getPeople([user.id, user.id, 'ERP-U2']);
-  const query = JSON.parse(JSON.parse(f.requests[0].init.body).json);
-  assert.equal(query.criteriaStr, "id = 'ERP-U1' or id = 'ERP-U2'");
+  const query = parseGraphqlListQuery(JSON.parse(f.requests[0].init.body));
+  assert.equal(query.criteriaStr, 'id in :ids');
+  assert.deepEqual(query.variables.ids, ['ERP-U1', 'ERP-U2']);
   assert.equal(query.firstResult, 0);
   assert.equal(query.maxResult, 2);
-  assert.equal(query.page, true);
   assert.equal(f.requests.length, 1);
   assert.equal(found.get(user.id).name, '测试人员');
   assert.equal(found.has('ERP-U2'), false);
@@ -217,7 +226,7 @@ test('批量读取按接口页上限分块，请求数不多于原来的全量�
   const ids = Array.from({ length: 250 }, (_, index) => `ERP-U${index}`);
   const f = fixture(() => envelope([]));
   assert.equal((await f.directory.getPeople(ids)).size, 0);
-  assert.deepEqual(f.requests.map(({ init }) => JSON.parse(JSON.parse(init.body).json).maxResult), [100, 100, 50]);
+  assert.deepEqual(f.requests.map(({ init }) => parseGraphqlListQuery(JSON.parse(init.body)).maxResult), [100, 100, 50]);
   // 250 个 ID 走 3 次；全量翻页同样规模需要 3 页，等于或优于原方案。
   assert.equal(f.requests.length, 3);
 });

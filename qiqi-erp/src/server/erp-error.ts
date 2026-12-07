@@ -1,1 +1,1 @@
-export { summarizeErpError } from '@77-zhike/qiqi-openapi';
+export { summarizeQiqiErpError, summarizeQiqiErpError as summarizeErpError } from '@77-zhike/app-sdk/server';

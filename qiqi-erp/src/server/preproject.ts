@@ -1,6 +1,7 @@
 import { kv } from '@77-zhike/app-sdk/server';
 import { connectionContext } from './erp-context.js';
 import { createCurrentUserErp } from './erp-api.js';
+import { queryQiqiErpList as queryErpList } from '@77-zhike/app-sdk/server';
 import { findCustomerSet } from './customer-mapping.js';
 import { ERP_ENVIRONMENT_KEY } from './erp/environment.js';
 import { ERP_EXTERNAL_OBJECT_TYPE, ERP_EXTERNAL_SYSTEM_CODE } from './erp/external-identity.js';
@@ -58,35 +59,56 @@ async function projectLink(set: LinkSet | null, opportunityId: string): Promise<
   }
 }
 
-async function erpProjects(request: ErpRequest, criteriaStr: string): Promise<ProjectRow[]> {
-  const response = await request('/v2/list', { objectType: 'Project', fields: PROJECT_FIELDS,
-    criteriaStr, firstResult: 0, maxResult: 2, page: true }) as { data?: { list?: unknown } };
-  const rows = response.data?.list;
+async function erpProjects(
+  request: ErpRequest,
+  criteriaStr: string,
+  variables: Record<string, unknown>,
+): Promise<ProjectRow[]> {
+  const { list: rows } = await queryErpList<ProjectRow>(request, {
+    objectType: 'Project',
+    fields: PROJECT_FIELDS,
+    criteriaStr,
+    variables,
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
   if (!Array.isArray(rows) || rows.length > 1) throw new Error('preproject_query_ambiguous');
-  return rows as ProjectRow[];
+  return rows;
 }
 
 async function findExternalPreproject(request: ErpRequest, opportunityId: string): Promise<ProjectRow | null> {
   if (!ID.test(opportunityId)) throw new Error('preproject_identity_invalid');
-  const rows = await erpProjects(request, `externalSystemCode = '${ERP_EXTERNAL_SYSTEM_CODE}'`
-    + ` and externalObjectType = '${ERP_EXTERNAL_OBJECT_TYPE.preproject}'`
-    + ` and externalObjectId = '${opportunityId}'`);
+  const rows = await erpProjects(
+    request,
+    'externalSystemCode = :externalSystemCode and externalObjectType = :externalObjectType and externalObjectId = :opportunityId',
+    {
+      externalSystemCode: ERP_EXTERNAL_SYSTEM_CODE,
+      externalObjectType: ERP_EXTERNAL_OBJECT_TYPE.preproject,
+      opportunityId,
+    },
+  );
   return rows[0] ?? null;
 }
 
 async function readProject(request: ErpRequest, id: string): Promise<ProjectRow> {
   if (!ID.test(id)) throw new Error('preproject_project_id_invalid');
-  const rows = await erpProjects(request, `id = '${id}'`);
+  const rows = await erpProjects(request, 'id = :id', { id });
   if (!rows[0] || rows[0].id !== id) throw new Error('preproject_project_not_found');
   return rows[0];
 }
 
 async function readCustomer(request: ErpRequest, id: string) {
   if (!ID.test(id)) throw new Error('preproject_customer_mapping_missing');
-  const response = await request('/v2/list', { objectType: 'Customer', fields: ['id', 'name'],
-    criteriaStr: `id = '${id}'`, firstResult: 0, maxResult: 2, page: true }) as
-    { data?: { list?: unknown } };
-  const rows = response.data?.list;
+  const { list: rows } = await queryErpList(request, {
+    objectType: 'Customer',
+    fields: ['id', 'name'],
+    criteriaStr: 'id = :id',
+    variables: { id },
+    firstResult: 0,
+    maxResult: 2,
+    includeTotal: false,
+  });
   if (!Array.isArray(rows) || rows.length > 1) throw new Error('preproject_customer_query_invalid');
   const row = rows[0] && typeof rows[0] === 'object' && !Array.isArray(rows[0])
     ? rows[0] as { id?: unknown; name?: unknown } : null;
@@ -158,13 +180,23 @@ export async function saveOpportunityPreproject(input: { opportunityId: string; 
     if (await kv.get(intentKey)) throw new Error('preproject_outcome_unknown');
     await kv.set(intentKey, 'started');
     try {
-      await prepared.request('/v2/add', { objectType: 'Project', data }, { saveAsDraft: true });
+      await prepared.request.createObject('Project', {
+        data,
+        saveAsDraft: true,
+        ignoreWarning: true,
+      });
     } catch (error) {
       // 企企可能已经写入但响应丢失；只有按稳定外部身份回查到事实才能继续。
       project = await findExternalPreproject(prepared.request, input.opportunityId);
       if (!project) {
         const code = error instanceof Error ? error.message : '';
-        if (code === 'qiqi_business_failed' || code === 'qiqi_object_access_denied') {
+        if (
+          code === 'qiqi_business_failed'
+          || code === 'qiqi_validation_failed'
+          || code === 'qiqi_invalid_request'
+          || code === 'qiqi_object_access_denied'
+          || code === 'qiqi_access_denied'
+        ) {
           // 企企已明确拒绝写入，不属于结果未知；允许用户修正字段后重新提交。
           await kv.delete(intentKey);
           throw error;

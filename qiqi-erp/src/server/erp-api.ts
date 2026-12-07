@@ -1,5 +1,5 @@
-import { createQiqiClient, type QiqiPath, type QiqiRequestOptions } from '@77-zhike/qiqi-openapi';
-import { getCurrentUser, getWorkspaceConnection, kv } from '@77-zhike/app-sdk/server';
+import { getCurrentUser, getWorkspaceConnection, kv, type QiqiErpClient } from '@77-zhike/app-sdk/server';
+import { createQiqiClient } from './erp/client.js';
 import { ERP_API_ORIGIN, ERP_IDENTITY_URL } from './erp/environment.js';
 import { createDirectory } from './erp/directory.js';
 import { exchangeQiqiPersonalToken, exchangeQiqiUserCode } from './erp/personal-token-exchange.js';
@@ -236,50 +236,55 @@ export async function getQiqiLoginCodeForCurrentUser() {
   return { code, clusterId: context.externalClusterId };
 }
 
-async function request(client: ReturnType<typeof createQiqiClient>, path: QiqiPath, payload: object,
-  options?: QiqiRequestOptions) {
-  const started = Date.now();
-  const objectType = (payload as { objectType?: unknown }).objectType;
-  console.warn('qiqi_erp_request_started', {
-    path, objectType: typeof objectType === 'string' ? objectType : 'missing',
-  });
-  try {
-    const result = await client.request(path, payload, options);
-    console.warn('qiqi_erp_request_completed', { path,
-      objectType: typeof objectType === 'string' ? objectType : 'missing', elapsedMs: Date.now() - started });
-    return result;
-  } catch (error) {
-    const failure = error as { message?: unknown; status?: unknown; erpCode?: unknown; erpDetails?: unknown };
-    console.error('qiqi_erp_request_failed', { path, elapsedMs: Date.now() - started,
-      code: typeof failure.message === 'string' && /^[a-z0-9_]{1,100}$/.test(failure.message)
-        ? failure.message : 'qiqi_transport_error',
-      status: typeof failure.status === 'number' ? failure.status : undefined,
-      erpCode: typeof failure.erpCode === 'string' ? failure.erpCode : undefined,
-      details: failure.erpDetails });
-    throw error;
+export type CurrentUserErpRequest = QiqiErpClient;
+
+function wrapClientWithLogging(client: QiqiErpClient): QiqiErpClient {
+  const wrapped: Record<string, unknown> = {};
+  for (const [operation, fn] of Object.entries(client) as Array<[string, (...args: unknown[]) => Promise<unknown>]>) {
+    if (typeof fn !== 'function') continue;
+    wrapped[operation] = async (...args: unknown[]) => {
+      const started = Date.now();
+      const firstArg = args[0];
+      const objectType = typeof firstArg === 'string' && operation !== 'metaReport' && operation !== 'queryReport' && operation !== 'getAsyncTask'
+        ? firstArg
+        : 'gateway';
+      console.warn('qiqi_erp_request_started', { operation, objectType });
+      try {
+        const result = await fn(...args);
+        console.warn('qiqi_erp_request_completed', {
+          operation,
+          objectType,
+          elapsedMs: Date.now() - started,
+        });
+        return result;
+      } catch (error) {
+        const failure = error as { message?: unknown; status?: unknown; erpCode?: unknown; erpDetails?: unknown };
+        console.error('qiqi_erp_request_failed', {
+          operation,
+          elapsedMs: Date.now() - started,
+          code: typeof failure.message === 'string' && /^[a-z0-9_]{1,100}$/.test(failure.message)
+            ? failure.message
+            : 'qiqi_transport_error',
+          status: typeof failure.status === 'number' ? failure.status : undefined,
+          erpCode: typeof failure.erpCode === 'string' ? failure.erpCode : undefined,
+          details: failure.erpDetails,
+        });
+        throw error;
+      }
+    };
   }
+  return Object.freeze(wrapped as unknown as QiqiErpClient);
 }
 
-// 兼容既有领域层的原始 ERP 响应；具体字段仍须由各业务 parser 校验。
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function erp<T = any>(path: QiqiPath, payload: object, options?: QiqiRequestOptions): Promise<T> {
-  return await request(getQiqiClientForWorkspace(), path, payload, options) as T;
-}
-
-/** 用户在客户/商机页面触发的业务请求；绝不回退到其他企企人员。 */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function erpForCurrentUser<T = any>(path: QiqiPath, payload: object,
-  options?: QiqiRequestOptions): Promise<T> {
-  return await (await createCurrentUserErp())<T>(path, payload, options);
+/** 获取 Workspace 连接的 `/erx/api/v1` 客户端（仅用于目录、Webhook 订阅等管理员/系统操作）。 */
+export function getWorkspaceErp(workspaceClient = getQiqiClientForWorkspace()): QiqiErpClient {
+  return wrapClientWithLogging(workspaceClient);
 }
 
 /** 在一次 Server Function 执行内复用同一客户端；跨执行只复用经 KV TTL 和 userinfo 重验的个人 token。 */
-export async function createCurrentUserErp(workspaceClient = getQiqiClientForWorkspace()) {
+export async function createCurrentUserErp(workspaceClient = getQiqiClientForWorkspace()): Promise<CurrentUserErpRequest> {
   const client = await getQiqiClientForCurrentUser(workspaceClient);
-  return async function currentUserErp<T = unknown>(path: QiqiPath, payload: object,
-    options?: QiqiRequestOptions): Promise<T> {
-    return await request(client, path, payload, options) as T;
-  };
+  return wrapClientWithLogging(client);
 }
 
 /**
@@ -292,9 +297,6 @@ export async function createWorkspaceMemberErp(workspaceMemberId: string) {
     mapping,
     externalTenantId,
     authSource,
-    erp: async function workspaceMemberErp<T = unknown>(path: QiqiPath, payload: object,
-      options?: QiqiRequestOptions): Promise<T> {
-      return await request(client, path, payload, options) as T;
-    },
+    erp: wrapClientWithLogging(client),
   };
 }
