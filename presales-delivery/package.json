@@ -12,7 +12,7 @@
     "preview:build": "node scripts/preview.mjs --build-only"
   },
   "devDependencies": {
-    "@77-zhike/app-sdk": "0.2.0-d7b1.20",
+    "@77-zhike/app-sdk": "0.2.0-d7b1.22",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.3",
     "esbuild": "0.25.12",

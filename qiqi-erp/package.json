@@ -13,7 +13,7 @@
     "validate": "zhike validate"
   },
   "devDependencies": {
-    "@77-zhike/app-sdk": "0.2.0-d7b1.20",
+    "@77-zhike/app-sdk": "0.2.0-d7b1.22",
     "@types/react": "^19.2.18",
     "esbuild": "^0.25.12",
     "react": "^19.2.5",
