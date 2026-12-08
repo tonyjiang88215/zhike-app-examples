@@ -33,6 +33,4 @@ npm test
 npm run build
 ```
 
-> 各案例已配置公开 npm 包 `@77-zhike/app-sdk`（`0.2.0-d7b1.20`），可脱离主仓库独立安装。各应用的详细功能说明、配置路径及脚本命令，请查看对应子目录下的 `README.md`。
->
-> **注意**：`feishu-minutes-next`、`security-weekly-operations`、`erx-operations` 等近期迭代案例使用了尚未发布到 npm 的新版 `@77-zhike/app-sdk` 能力（如 `kv.setIfAbsent`、`getUserConnection`、`getQiqiErpSession`、`openQiqiErpRecord`、`Button.size`、`SplitLayout.mainHidden` 等）；在对应新版 SDK 发布前，这些案例用于代码参考没问题，但本地执行 `tsc --noEmit` 会报类型缺失，待新版 SDK 发布后升级依赖版本即可。
+> 各案例已配置公开 npm 包 `@77-zhike/app-sdk`（`0.2.0-d7b1.22`），可脱离主仓库独立安装并执行 `npm run typecheck`、`npm test` 与 `npm run build`。各应用的详细功能说明、配置路径及脚本命令，请查看对应子目录下的 `README.md`。

@@ -45,7 +45,7 @@ npm run build
 npm run validate
 ```
 
-> 说明：本案例使用了新版 `@77-zhike/app-sdk/server` 的 `getQiqiErpSession()` 等 `/erx/api/v1` 能力；待新版 SDK 正式发布到 npm 后升级 `package.json` 中的 `@77-zhike/app-sdk` 版本即可脱离主仓库直接执行 `tsc --noEmit`。
+> 说明：本案例使用公开 npm 包 `@77-zhike/app-sdk@0.2.0-d7b1.22`（内置 `getQiqiErpSession()` 等 `/erx/api/v1` 能力），可脱离主仓库直接安装并执行 `typecheck`、`build` 与 `validate`。
 
 ## 绑定与发布
 
